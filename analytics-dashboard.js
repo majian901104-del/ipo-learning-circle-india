@@ -237,7 +237,22 @@ function renderCostRank(){
   line.appendChild(num);line.appendChild(info);line.appendChild(result);host.appendChild(line);
  });
 }
+function renderCommunityFunnel(){
+ const root=$('community-funnel');if(!root)return;
+ root.replaceChildren();
+ const heading=d.createElement('h3');heading.textContent='登记与进群链路诊断';root.appendChild(heading);
+ const note=d.createElement('p');note.textContent='按所选时间及渠道显示事件次数；重试可能重复计数，备用群使用次数不是实际入群人数。隐私拒绝的统计不包含在内。';root.appendChild(note);
+ if(!Array.isArray(report?.communityFunnel)){const p=d.createElement('p');p.textContent='链路统计暂不可用，请确认 Worker 已升级及报表服务正常。';root.appendChild(p);return}
+ const labels={community_form_open:'表单就绪',community_form_attempt:'提交尝试',community_form_error:'登记异常',community_form_success:'登记成功',community_region_denied:'地区拒绝',community_group_unavailable:'群地址不可用',community_standby_selected:'备用群路由'};
+ const channels=new Map();
+ for(const row of report.communityFunnel){if(!Object.hasOwn(labels,row.event))continue;const key=String(row.source||'direct');if(!channels.has(key))channels.set(key,{});const c=channels.get(key);c[row.event]=(c[row.event]||0)+Math.max(0,Number(row.total)||0)}
+ const wrap=d.createElement('div');wrap.style.overflowX='auto';const table=d.createElement('table');table.style.minWidth='760px';table.style.width='100%';const head=d.createElement('thead'),hr=d.createElement('tr');
+ for(const label of ['渠道',...Object.values(labels)]){const th=d.createElement('th');th.textContent=label;hr.appendChild(th)}head.appendChild(hr);table.appendChild(head);
+ const body=d.createElement('tbody');for(const [source,c] of channels){const tr=d.createElement('tr');for(const value of [source,...Object.keys(labels).map(k=>c[k]||0)]){const td=d.createElement('td');td.textContent=String(value);tr.appendChild(td)}body.appendChild(tr)}table.appendChild(body);wrap.appendChild(table);root.appendChild(wrap);
+ if(!channels.size){const p=d.createElement('p');p.textContent='选定时间范围内暂无已记录的链路事件。';root.appendChild(p)}
+}
 function render(){
+ renderCommunityFunnel();
  renderTotals();renderTable();renderTrend();renderCountries();renderDevices();renderRegions();renderIndia();renderCostRank();
  $('updated-at').textContent='最后更新：'+new Date(report.asOf||Date.now()).toLocaleTimeString('zh-CN',{hour12:false});
  $('source-status').className='source-status ready';
