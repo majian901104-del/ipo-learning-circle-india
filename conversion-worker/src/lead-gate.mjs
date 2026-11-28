@@ -1,6 +1,6 @@
 /* V3.7: WhatsApp pre-join name/phone registration. OFF until schema and privacy contact are ready. */
 import {verifyAdminSession} from './admin-session.mjs';
-import {dynamicPrimaryUrl} from './link-management.mjs';
+import {invitationRoute} from './link-management.mjs';
 const HOME='https://angelresearchindia.com';
 const ORIGINS=new Set([HOME,'https://www.angelresearchindia.com','https://majian901104-del.github.io']);
 const enc=new TextEncoder();
@@ -136,8 +136,9 @@ export async function handleLeadGate(request,env,record){
   if(env.JOIN_INDIA_ONLY_ENABLED==='true'&&request.cf?.country!=='IN'){await note('community_region_denied');return json({ok:false,error:'region'},403,origin);}
 
   if(!await storage(env)){await note('community_form_error');return json({ok:false,error:'storage'},503,origin);}
-  let destination;try{destination=await dynamicPrimaryUrl(env)}catch(_e){}
-  if(!destination){await note('community_form_error');return json({ok:false,error:'unavailable'},503,origin);}
+  let route;try{route=await invitationRoute(env)}catch(_e){}
+  if(!route?.destination){await note('community_group_unavailable');await note('community_form_error');return json({ok:false,error:'group_unavailable'},503,origin);}
+  if(route.route==='standby')await note('community_standby_selected');
   await note('community_form_open');
   return json({ok:true,token:await tokenNew(env)},200,origin);
  }
@@ -147,8 +148,10 @@ export async function handleLeadGate(request,env,record){
  const stats=url.searchParams.get('stats')!=='0';meta.stats=stats;
  const stage=async kind=>{if(stats&&typeof record==='function')try{await record(env,request,kind,{...meta,path:'/join'})}catch(_e){}};
  if(!await storage(env)){await stage('community_form_error');return render({unavailable:true})}
- let destination;try{destination=await dynamicPrimaryUrl(env)}catch(_e){}
- if(!destination){await stage('community_form_error');return render({unavailable:true})}
+ let route;try{route=await invitationRoute(env)}catch(_e){}
+ const destination=route?.destination;
+ if(!destination){await stage('community_group_unavailable');await stage('community_form_error');return render({unavailable:true})}
+ if(route.route==='standby')await stage('community_standby_selected');
  if(request.method==='GET'){
   const mode=request.headers.get('Sec-Fetch-Mode');
   if(mode&&mode!=='navigate')return new Response('Navigation only',{status:403,headers:HEADERS});
