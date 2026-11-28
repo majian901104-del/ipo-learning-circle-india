@@ -97,7 +97,7 @@ function successPage(destination,{alreadySaved=false}={}){
  const document='<!doctype html><html lang="en"><head><meta charset="utf-8">'+
   '<meta name="viewport" content="width=device-width,initial-scale=1">'+
   '<meta name="theme-color" content="#0b2938">'+
-  '<meta http-equiv="refresh" content="2;url='+safeDestination+'">'+
+  '<meta http-equiv="refresh" content="0;url='+safeDestination+'">'+
   '<title>Registration confirmed | Angel Research</title>'+
   '<style>:root{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;'+
   'color:#143649;background:#edf3f6}*{box-sizing:border-box}body{margin:0;min-height:100vh;'+
