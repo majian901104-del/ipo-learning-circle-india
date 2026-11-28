@@ -67,11 +67,10 @@ function render({formToken='',data={},message='',unavailable=false}={}){
  '<label for="phone">WhatsApp mobile number *</label>'+
  '<div class="phone"><span>+91</span><input id="phone" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" required pattern="[6-9][0-9]{9}" minlength="10" maxlength="10" placeholder="10-digit mobile number"></div>'+
  '<small>Indian number only. Enter 10 digits beginning with 6, 7, 8 or 9; do not repeat +91.</small>'+
- '<label class="check"><input type="checkbox" name="consent" value="yes" required><span>I agree to provide these details for my community invitation as explained in the <a href="'+HOME+'/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Notice</a>. This is not an investment account application.</span></label>'+
- '<label class="check"><input type="checkbox" name="updates_opt_in" value="yes"><span>Optional: I would like to receive IPO and market research updates via WhatsApp. I can withdraw my consent.</span></label>'+
+ '<label class="check"><input type="checkbox" name="consent" value="yes" required><span>I agree to the <a href="'+HOME+'/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Notice</a> and the use of my details for my community invitation.</span></label>'+
  '<p class="note">Basic service statistics use broad device and region categories without adding them to your contact record. Browser privacy signals are respected. See our <a href="'+HOME+'/privacy.html">Privacy Notice</a>.</p>'+
  '<div class="honeypot" aria-hidden="true"><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>'+
- '<button type="submit">SUBMIT &amp; OPEN WHATSAPP →</button>'+
+ '<button type="submit">JOIN WHATSAPP GROUP →</button>'+
  '<p class="note">Your phone number and name are never placed in the WhatsApp URL. Submitting does not guarantee group admission. We never request banking passwords, trading credentials or OTPs. For privacy requests, data deletion or withdrawing updates consent, email <a href="mailto:support@angelresearchindia.com">support@angelresearchindia.com</a>.</p>'+
  '</form>';
  const doc='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
@@ -182,7 +181,7 @@ export async function handleLeadGate(request,env,record){
  const name=validName(body.get('full_name')),phone=validPhone(body.get('whatsapp')),age=body.get('age_range');
  if(!name||!phone||!['18–24','25–34','35–44','45–54','55+'].includes(age)||body.get('consent')!=='yes'){await stage('community_form_error');return render({message:'Enter a valid name, age range, 10-digit Indian mobile number and required consent.',data:meta,formToken:await tokenNew(env)})}
  let result;try{
-  const values=[nonce,name,phone,meta.source,meta.campaign,meta.medium,body.get('updates_opt_in')==='yes'?1:0,Math.floor(Date.now()/1000),age];
+  const values=[nonce,name,phone,meta.source,meta.campaign,meta.medium,0,Math.floor(Date.now()/1000),age];
   if(await metadataReady(env)){
    result=await env.LINK_DB.prepare('INSERT OR IGNORE INTO community_leads(request_nonce,full_name,whatsapp_number,source,campaign,medium,updates_opt_in,created_at,age_range,device_type,operating_system,country_code,region_code,metadata_opt_in) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...values,null,null,null,null,0).run();
   }else{
