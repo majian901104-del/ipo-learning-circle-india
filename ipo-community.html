@@ -209,7 +209,7 @@
   if(!token.value||Date.now()-issued>17*60*1000){e.preventDefault();if(await prepare()){if(typeof form.requestSubmit==='function')form.requestSubmit();else button.click()}return}
   form.action=base+'/join?'+params();
   try{if(localStorage.getItem('angelresearch_ads_measurement_v1')==='granted'&&navigator.globalPrivacyControl!==true&&navigator.doNotTrack!=='1'&&window.doNotTrack!=='1'&&Array.isArray(window.dataLayer))window.dataLayer.push({event:'ipo_join_button_click'});}catch(_e){}
-  if(metaAllowed()&&!nativeRetry){
+  if(!nativeRetry&&typeof fetch==='function'){
    e.preventDefault();
    submitted=true;button.disabled=true;status.textContent='Submitting securely…';
    try{
@@ -226,7 +226,7 @@
     let handoffMeasured=false;function measureHandoff(){if(!handoffMeasured){handoffMeasured=true;metaTrack('Contact')}}
     next.addEventListener('click',measureHandoff,{once:true});
     form.replaceWith(status,next);
-    setTimeout(()=>{if(!handoffMeasured){measureHandoff();location.assign(dest.href)}},1500);
+    try{measureHandoff();location.assign(dest.href)}catch(_navigation){}
     return;
    }catch(_e){
     // Retry using the identical signed nonce; server replay protection prevents duplicate rows.
@@ -239,7 +239,7 @@
   submitted=true;button.disabled=true;status.textContent='Submitting securely…';
 
  });
- window.addEventListener('pageshow',e=>{if(e.persisted){submitted=false;prepare()}});
+ window.addEventListener('pageshow',e=>{if(e.persisted&&form.isConnected){submitted=false;nativeRetry=false;prepare()}});
  prepare();
 })();
 </script></body>
