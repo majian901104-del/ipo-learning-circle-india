@@ -165,7 +165,7 @@
 (function(){
  const form=document.getElementById('ipo-inline-form'),token=document.getElementById('ipo-form-token'),button=document.getElementById('reg-submit'),status=document.getElementById('reg-status'),fallback=document.getElementById('reg-fallback');
  const base='https://angel-research-conversion-v31.majian901104.workers.dev';
- let issued=0,pending=null,submitted=false,regionDenied=false,nativeRetry=false;
+ let issued=0,pending=null,submitted=false,regionDenied=false,nativeRetry=false,groupUnavailable=false;
  const metaKey='angelresearch_meta_measurement_v1',pixelId='1007713359075189';
  function metaAllowed(){try{return localStorage.getItem(metaKey)==='granted'&&navigator.globalPrivacyControl!==true&&navigator.doNotTrack!=='1'&&window.doNotTrack!=='1'}catch(e){return false}}
  let pixelReady=false,issuedView=false;
@@ -192,21 +192,21 @@
   let reject=false;try{reject=localStorage.getItem('angelresearch_ga4_consent_v1')==='denied'}catch(e){reject=true}
   return new URLSearchParams({s:source,c:campaign,m:medium,stats:reject||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1'?'0':'1'});
  }
- function timedFetch(url,options,ms){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),ms);return fetch(url,{...options,signal:controller.signal}).finally(()=>clearTimeout(timer))}
+ function timedFetch(url,options,ms){if(typeof AbortController!=='function')return fetch(url,options);const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),ms);return fetch(url,{...options,signal:controller.signal}).finally(()=>clearTimeout(timer))}
  function prepare(){
   if(pending)return pending;
   const q=params();form.action=base+'/join?'+q;fallback.href=form.action;
-  button.disabled=true;regionDenied=false;status.textContent='Connecting securely…';
+  button.disabled=true;regionDenied=false;groupUnavailable=false;token.value='';status.textContent='Connecting securely…';
   pending=timedFetch(base+'/join-token?'+q,{credentials:'omit',cache:'no-store',mode:'cors'},8000).then(async r=>{
-   const data=await r.json();if(!r.ok||!data.ok||!data.token){regionDenied=data.error==='region';throw Error(data.error||'unavailable')}
+   const data=await r.json();if(!r.ok||!data.ok||!data.token){regionDenied=data.error==='region';groupUnavailable=data.error==='group_unavailable';throw Error(data.error||'unavailable')}
    token.value=data.token;issued=Date.now();button.disabled=false;button.textContent='SUBMIT & OPEN WHATSAPP →';status.textContent='';if(!issuedView){issuedView=true;metaTrack('ViewContent')}return true;
-  }).catch(()=>{status.textContent=regionDenied?'Registration is available in India only. If you are in India, turn off your VPN and retry.':'Connection unavailable. Retry or open the separate registration page below.';button.disabled=false;button.textContent='RETRY CONNECTION →';return false}).finally(()=>{pending=null});
+  }).catch(()=>{status.textContent=regionDenied?'Registration is available in India only. If you are in India, turn off your VPN and retry.':groupUnavailable?'The community invitation is temporarily unavailable. Please retry later.':'Connection unavailable. Retry or open the separate registration page below.';button.disabled=false;button.textContent='RETRY CONNECTION →';return false}).finally(()=>{pending=null});
   return pending;
  }
  button.addEventListener('click',e=>{if(!token.value||regionDenied){e.preventDefault();prepare()}});
  form.addEventListener('submit',async e=>{
   if(submitted){e.preventDefault();return}
-  if(!token.value||Date.now()-issued>17*60*1000){e.preventDefault();if(await prepare())form.requestSubmit();return}
+  if(!token.value||Date.now()-issued>17*60*1000){e.preventDefault();if(await prepare()){if(typeof form.requestSubmit==='function')form.requestSubmit();else button.click()}return}
   form.action=base+'/join?'+params();
   try{if(localStorage.getItem('angelresearch_ads_measurement_v1')==='granted'&&navigator.globalPrivacyControl!==true&&navigator.doNotTrack!=='1'&&window.doNotTrack!=='1'&&Array.isArray(window.dataLayer))window.dataLayer.push({event:'ipo_join_button_click'});}catch(_e){}
   if(metaAllowed()&&!nativeRetry){
@@ -223,9 +223,10 @@
     if(data.registered===true)metaTrack('Lead');
     status.textContent='Registration confirmed. Open WhatsApp below.';
     const next=document.createElement('a');next.className='join-button';next.href=dest.href;next.textContent='OPEN WHATSAPP GROUP →';
-    next.addEventListener('click',()=>metaTrack('Contact'),{once:true});
+    let handoffMeasured=false;function measureHandoff(){if(!handoffMeasured){handoffMeasured=true;metaTrack('Contact')}}
+    next.addEventListener('click',measureHandoff,{once:true});
     form.replaceWith(status,next);
-    setTimeout(()=>{location.assign(dest.href)},1500);
+    setTimeout(()=>{if(!handoffMeasured){measureHandoff();location.assign(dest.href)}},1500);
     return;
    }catch(_e){
     // Retry using the identical signed nonce; server replay protection prevents duplicate rows.
