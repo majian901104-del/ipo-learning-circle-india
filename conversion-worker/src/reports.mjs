@@ -220,6 +220,12 @@ export async function handleReport(request,env){
         channelDevices=[...groups.values()].filter(v=>v.views>=3||v.registrations>=3).map(v=>({...v,views:v.views>=3?v.views:null,registrations:v.registrations>=3?v.registrations:null})).sort((a,b)=>(b.views||0)-(a.views||0));
       }
     }catch(_e){}
+    let communityFunnel=null;
+    try{
+      const q="SELECT blob4 AS source, blob1 AS event, COUNT(*) AS total FROM "+DATASET+" WHERE timestamp >= $start"+cleanClause+" AND blob1 IN ('community_form_open','community_form_attempt','community_form_error','community_form_success','community_region_denied','community_group_unavailable','community_standby_selected') GROUP BY blob4, blob1 ORDER BY total DESC LIMIT 300";
+      const extra=await env.ANALYTICS_SQL.query({query:q,params});
+      if(Array.isArray(extra?.data))communityFunnel=extra.data.map(r=>({source:String(r.source||'direct').slice(0,32),event:String(r.event),total:metric(r)}));
+    }catch(_e){}
     return json({ok:true,days,asOf:new Date().toISOString(),start,
       sourceType:'Cloudflare Analytics Engine aggregate events',
       countsAre:env.ANALYTICS_IP_DEDUP_ENABLED==='true'?'Events recorded after enabling are limited to one count per public IP per rolling 24h for each of page_view and join_click. Earlier aggregate events are not recalculated. IPs are not individuals or confirmed WhatsApp joins.':'Event counts include repeats. Browser tab estimates are NOT verified unique visitors or confirmed WhatsApp joins.',
@@ -228,7 +234,7 @@ export async function handleReport(request,env){
       campaigns,totals:totals(campaigns),
       daily:daily(responses[1].data),
       countries:geo.countries,regions:geo.regions,
-      devices:hardware.devices,models:hardware.models,channelDevices
+      devices:hardware.devices,models:hardware.models,channelDevices,communityFunnel
     },200,origin);
   }catch(err){
     // Never reflect internal SQL details, credentials, or raw rows to the client.
