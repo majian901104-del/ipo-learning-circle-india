@@ -77,6 +77,7 @@ function reportEnv(){
    ANALYTICS_SQL:{
      async query(options){
        queries.push(options);
+       if(options.query.includes('community_standby_selected'))return {data:[{source:'facebook',event:'community_form_success',total:4},{source:'facebook',event:'community_region_denied',total:2}]};
        if(options.query.includes("blob6 = 'in'")){
          return {data:[{campaign:'gurjot_ipo',source:'x',event:'page_view',total:20},
            {campaign:'gurjot_ipo',source:'x',event:'join_click',total:6}]};
@@ -143,7 +144,8 @@ test('V3.2 report aggregates source campaign daily and countries with owner key'
  assert.equal(body.regions[0].region,'MH');
  assert.equal(body.devices[0].os,'android');
  assert.equal(body.models[0].model,'pixel_8');
- assert.equal(queries.length,6);
+ assert.deepEqual(body.communityFunnel,[{source:'facebook',event:'community_form_success',total:4},{source:'facebook',event:'community_region_denied',total:2}]);
+ assert.equal(queries.length,7);
  assert.ok(queries.every(q=>q.query.includes('events.analyticsEngine.angel_research_conversion_v31')));
  assert.ok(queries.every(q=>q.params.start.endsWith('Z')));
 });
@@ -213,7 +215,7 @@ test('V3.2.2 exclusion is a fixed SQL clause applied consistently across all rep
  assert.equal(res.status,200);
  const data=await res.json();
  assert.equal(data.excludeTest,true);
- assert.equal(queries.length,6);
+ assert.equal(queries.length,7);
  assert.ok(queries.every(q=>q.query.includes("blob3 NOT LIKE 'test%'")));
  assert.ok(queries.some(q=>q.query.includes("blob6 = 'in'")));
  const {env:other,queries:queriesAll}=reportEnv();
