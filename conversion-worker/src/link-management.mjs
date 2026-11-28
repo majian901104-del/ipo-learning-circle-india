@@ -54,18 +54,37 @@ async function allowedDestination(value,env){
  return official(u.href);
 }
 async function current(env){return env.LINK_DB.prepare('SELECT active_url,standby_url,version,changed_at FROM link_state WHERE id=1').first()}
-export async function dynamicPrimaryUrl(env){
+// Resolve only administrator-configured invitations. Never accept a visitor-supplied destination.
+export async function resolveInvitation(value,env){
+ if(typeof value!=='string'||value.length>1024)return null;
+ const allow=String(env.SHORTLINK_ALLOWLIST||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
+ const deadline=Date.now()+3000;
+ let u;try{u=new URL(value)}catch(_e){return null}
+ for(let i=0;i<=5;i++){
+  if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash)return null;
+  if(official(u.href))return u.href;
+  if(i===5||!allow.includes(u.hostname.toLowerCase())||Date.now()>=deadline)return null;
+  try{
+   const response=await fetch(u.href,{method:'GET',redirect:'manual',signal:AbortSignal.timeout(Math.max(1,deadline-Date.now()))});
+   const next=response.headers.get('Location');
+   try{await response.body?.cancel()}catch(_e){}
+   if(![301,302,303,307,308].includes(response.status)||!next)return null;
+   u=new URL(next,u.href);
+  }catch(_e){return null}
+ }
+ return null;
+}
+export async function invitationRoute(env){
  if(!env.LINK_DB)throw Error('database_missing');
  const state=await current(env);
- const value=state?.active_url||'';
- if(!value)return null;
- // Database entries were checked at save time. Never trust a query-string
- // destination and never fall back to the old hard-coded target.
- if(official(value))return value;
- let u;try{u=new URL(value)}catch(_e){return null}
- const allow=String(env.SHORTLINK_ALLOWLIST||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
- if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash||!allow.includes(u.hostname.toLowerCase()))return null;
- return u.href;
+ const primary=await resolveInvitation(state?.active_url,env);
+ if(primary)return {destination:primary,route:'primary'};
+ const standby=await resolveInvitation(state?.standby_url,env);
+ if(standby)return {destination:standby,route:'standby'};
+ return {destination:null,route:'unavailable'};
+}
+export async function dynamicPrimaryUrl(env){
+ return (await invitationRoute(env)).destination;
 }
 async function smallBody(req){
  const s=await req.text();if(s.length>2048)throw Error('large');
