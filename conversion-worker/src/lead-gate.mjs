@@ -132,11 +132,13 @@ export async function handleLeadGate(request,env,record){
   if(origin!==HOME&&origin!=='https://www.angelresearchindia.com')return json({ok:false,error:'origin_denied'},403,origin);
   if(request.method!=='GET')return json({ok:false,error:'method'},405,origin);
   if(env.JOIN_LEAD_FORM_ENABLED!=='true'||env.LINK_MODE_ENABLED==='true')return json({ok:false,error:'unavailable'},503,origin);
-  if(env.JOIN_INDIA_ONLY_ENABLED==='true'&&request.cf?.country!=='IN')return json({ok:false,error:'region'},403,origin);
-  if(!await storage(env))return json({ok:false,error:'storage'},503,origin);
+  const note=async kind=>{if(url.searchParams.get('stats')!=='0'&&typeof record==='function')try{await record(env,request,kind,{...campaign(url),path:'/ipo-community.html'})}catch(_e){}};
+  if(env.JOIN_INDIA_ONLY_ENABLED==='true'&&request.cf?.country!=='IN'){await note('community_region_denied');return json({ok:false,error:'region'},403,origin);}
+
+  if(!await storage(env)){await note('community_form_error');return json({ok:false,error:'storage'},503,origin);}
   let destination;try{destination=await dynamicPrimaryUrl(env)}catch(_e){}
-  if(!destination)return json({ok:false,error:'unavailable'},503,origin);
-  if(url.searchParams.get('stats')!=='0'&&typeof record==='function')await record(env,request,'community_form_open',{...campaign(url),path:'/ipo-community.html'});
+  if(!destination){await note('community_form_error');return json({ok:false,error:'unavailable'},503,origin);}
+  await note('community_form_open');
   return json({ok:true,token:await tokenNew(env)},200,origin);
  }
  if(url.pathname!=='/join'||env.JOIN_LEAD_FORM_ENABLED!=='true'||env.LINK_MODE_ENABLED==='true')return null;
@@ -201,7 +203,7 @@ export async function handleLeadGate(request,env,record){
  const os=/iPhone|iPad|iPod/i.test(ua)?'ios':/Android/i.test(ua)?'android':/Windows/i.test(ua)?'windows':/CrOS/i.test(ua)?'chromeos':/Macintosh|Mac OS/i.test(ua)?'macos':/Linux/i.test(ua)?'linux':'unknown';
  const device=/iPad|Tablet|Android(?!.*Mobile)/i.test(ua)?'tablet':/iPhone|iPod|Mobile/i.test(ua)?'mobile':os==='unknown'?'unknown':'desktop';
  await stage('community_form_success');
- if(stats&&typeof record==='function')await record(env,request,'join_click',{path:'/join',source:meta.source,campaign:meta.campaign,medium:meta.medium,device,os});
+ if(stats&&typeof record==='function')try{await record(env,request,'join_click',{path:'/join',source:meta.source,campaign:meta.campaign,medium:meta.medium,device,os})}catch(_e){}
  return finish();
 }
 export async function handleLeadAdmin(request,env){
