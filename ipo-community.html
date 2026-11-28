@@ -96,10 +96,9 @@
 <label for="reg-name">Full name</label><input id="reg-name" name="full_name" required minlength="2" maxlength="80" autocomplete="name" placeholder="Your full name">
 <label for="reg-age">Age range</label><select id="reg-age" name="age_range" required><option value="">Select age range</option><option>18–24</option><option>25–34</option><option>35–44</option><option>45–54</option><option>55+</option></select>
 <label for="reg-phone">WhatsApp number</label><div class="reg-phone"><span>+91</span><input id="reg-phone" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" required pattern="[6-9][0-9]{9}" minlength="10" maxlength="10" placeholder="10-digit mobile number"></div>
-<label class="reg-check"><input type="checkbox" name="consent" value="yes" required><span>I agree to provide these details for my invitation, as described in the <a href="privacy.html">Privacy Notice</a>.</span></label>
-<label class="reg-check"><input type="checkbox" name="updates_opt_in" value="yes"><span>Optional: send me future research updates via WhatsApp.</span></label>
+<label class="reg-check"><input type="checkbox" name="consent" value="yes" required><span>I agree to the <a href="privacy.html">Privacy Notice</a> and the use of my details for my community invitation.</span></label>
 <div class="reg-trap" aria-hidden="true"><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>
-<button class="join-button" type="submit" id="reg-submit" disabled>SUBMIT &amp; OPEN WHATSAPP →</button>
+<button class="join-button" type="submit" id="reg-submit" disabled>JOIN WHATSAPP GROUP →</button>
 <p id="reg-status" role="status" aria-live="polite">Connecting securely…</p>
 </form>
 <p class="reg-fallback"><a id="reg-fallback" href="https://angel-research-conversion-v31.majian901104.workers.dev/join">Open the separate registration page instead →</a></p>
@@ -129,7 +128,7 @@
 <section class="more-options"><div class="container more-grid"><div><strong>Prefer research updates instead?</strong><p>Submit an optional request form. This does not automatically enrol you in a WhatsApp group.</p></div><a data-form-link href="apply.html">Request research updates →</a></div></section>
 <section class="faq"><div class="container faq-wrap"><span class="eyebrow dark">GOOD TO KNOW</span><h2>Before you join.</h2>
 <details><summary>Is it free to access this community?</summary><p>The community is promoted as free to join. This landing page does not request payment. External services have their own terms and access requirements.</p></details>
-<details><summary>What happens when I tap “Join”?</summary><p>Indian visitors can complete the secure registration form on this page, providing their name, age range and WhatsApp number and confirming the privacy notice. After successful submission, a confirmation page opens the current WhatsApp invitation. The website cannot independently verify group membership or guarantee approval.</p></details>
+<details><summary>What happens when I tap “Join”?</summary><p>Indian visitors can complete the secure registration form on this page, providing their name, age range and WhatsApp number and confirming the privacy notice. After successful submission, the website opens the current WhatsApp invitation. A manual link is available if automatic navigation fails. The website cannot independently verify group membership or guarantee approval.</p></details>
 <details><summary>Does IPO research guarantee allotment or returns?</summary><p>No. IPO investing involves market risks; grey-market premium is unofficial. Educational material is not a guarantee of allotment, listing gains or personal investment advice.</p></details>
 <details><summary>Who publishes this information?</summary><p>This page is published under the Angel Research website brand. Review our <a href="about.html">About</a>, <a href="disclosures.html">methodology and sources</a>, and <a href="regulatory.html">regulatory information</a>. Links to external institutions do not imply endorsements.</p></details>
 </div></section>
@@ -199,7 +198,7 @@
   button.disabled=true;regionDenied=false;groupUnavailable=false;token.value='';status.textContent='Connecting securely…';
   pending=timedFetch(base+'/join-token?'+q,{credentials:'omit',cache:'no-store',mode:'cors'},8000).then(async r=>{
    const data=await r.json();if(!r.ok||!data.ok||!data.token){regionDenied=data.error==='region';groupUnavailable=data.error==='group_unavailable';throw Error(data.error||'unavailable')}
-   token.value=data.token;issued=Date.now();button.disabled=false;button.textContent='SUBMIT & OPEN WHATSAPP →';status.textContent='';if(!issuedView){issuedView=true;metaTrack('ViewContent')}return true;
+   token.value=data.token;issued=Date.now();button.disabled=false;button.textContent='JOIN WHATSAPP GROUP →';status.textContent='';if(!issuedView){issuedView=true;metaTrack('ViewContent')}return true;
   }).catch(()=>{status.textContent=regionDenied?'Registration is available in India only. If you are in India, turn off your VPN and retry.':groupUnavailable?'The community invitation is temporarily unavailable. Please retry later.':'Connection unavailable. Retry or open the separate registration page below.';button.disabled=false;button.textContent='RETRY CONNECTION →';return false}).finally(()=>{pending=null});
   return pending;
  }
