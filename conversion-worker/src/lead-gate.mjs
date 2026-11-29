@@ -132,7 +132,7 @@ export async function handleLeadGate(request,env,record){
   if(request.method!=='GET')return json({ok:false,error:'method'},405,origin);
   if(env.JOIN_LEAD_FORM_ENABLED!=='true'||env.LINK_MODE_ENABLED==='true')return json({ok:false,error:'unavailable'},503,origin);
   const note=async kind=>{if(url.searchParams.get('stats')!=='0'&&typeof record==='function')try{await record(env,request,kind,{...campaign(url),path:'/ipo-community.html'})}catch(_e){}};
-  if(env.JOIN_INDIA_ONLY_ENABLED==='true'&&request.cf?.country!=='IN'){await note('community_region_denied');return json({ok:false,error:'region'},403,origin);}
+  if(request.cf?.country!=='IN'){return json({ok:false,error:'region'},403,origin);}
 
   if(!await storage(env)){await note('community_form_error');return json({ok:false,error:'storage'},503,origin);}
   let route;try{route=await invitationRoute(env)}catch(_e){}
