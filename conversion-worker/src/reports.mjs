@@ -159,34 +159,47 @@ export async function handleReport(request,env){
   const dayString=url.searchParams.get('days')||'7';
   if(!['1','7','30'].includes(dayString))return json({error:'unsupported_range'},400,origin);
   const days=Number(dayString);
-  const start=new Date(Date.now()-days*86400000).toISOString();
-  const params={start};
+  const zone=url.searchParams.get('tz')||'utc';
+  const offsets={utc:0,vn:420,in:330,cn:480};
+  if(!Object.hasOwn(offsets,zone))return json({error:'unsupported_timezone'},400,origin);
+  const offset=offsets[zone],now=Date.now(),today=new Date(now+offset*60000).toISOString().slice(0,10);
+  const from=url.searchParams.get('from'),to=url.searchParams.get('to');
+  const valid=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'))&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v;
+  let start=new Date(now-days*86400000).toISOString(),end=new Date(now).toISOString();
+  if(from!==null||to!==null){
+    if(!valid(from)||!valid(to)||from>to||to>today)return json({error:'invalid_dates'},400,origin);
+    const a=Date.parse(from+'T00:00:00Z')-offset*60000,b=Date.parse(to+'T00:00:00Z')-offset*60000+86400000;
+    if(b-a>31*86400000)return json({error:'range_too_long'},400,origin);
+    start=new Date(a).toISOString();end=new Date(Math.min(b,now)).toISOString();
+  }
+  const params={start,end};
+  const dateExpression=offset?'toDate(timestamp + INTERVAL '+offset+' MINUTE)':'toDate(timestamp)';
   // Bounded server-side filters apply consistently to ALL dashboard panels.
   const excludeTest=url.searchParams.get('exclude_test')==='1';
   const cleanClause=excludeTest?" AND blob3 NOT LIKE 'test%' AND blob3 NOT LIKE 'qa_%' AND blob3 NOT LIKE 'internal_%'":'';
   const grouped=`SELECT blob3 AS campaign, blob4 AS source, blob1 AS event, COUNT(*) AS total
     FROM ${DATASET}
-    WHERE timestamp >= $start${cleanClause}
+    WHERE timestamp >= $start AND timestamp < $end${cleanClause}
     GROUP BY blob3, blob4, blob1 ORDER BY total DESC LIMIT 500`;
-  const timeseries=`SELECT toDate(timestamp) AS day, blob1 AS event, COUNT(*) AS total
+  const timeseries=`SELECT ${dateExpression} AS day, blob1 AS event, COUNT(*) AS total
     FROM ${DATASET}
-    WHERE timestamp >= $start${cleanClause}
+    WHERE timestamp >= $start AND timestamp < $end${cleanClause}
     GROUP BY day, blob1 ORDER BY day ASC LIMIT 90`;
   const byCountry=`SELECT blob6 AS country, blob10 AS region, blob1 AS event, COUNT(*) AS total
     FROM ${DATASET}
-    WHERE timestamp >= $start${cleanClause}
+    WHERE timestamp >= $start AND timestamp < $end${cleanClause}
     GROUP BY blob6, blob10, blob1 ORDER BY total DESC LIMIT 300`;
   const byDevice=`SELECT blob7 AS device, blob8 AS os, blob9 AS model, blob1 AS event, COUNT(*) AS total
     FROM ${DATASET}
-    WHERE timestamp >= $start${cleanClause}
+    WHERE timestamp >= $start AND timestamp < $end${cleanClause}
     GROUP BY blob7, blob8, blob9, blob1 ORDER BY total DESC LIMIT 300`;
   const indianCampaigns=`SELECT blob3 AS campaign, blob4 AS source, blob1 AS event, COUNT(*) AS total
     FROM ${DATASET}
-    WHERE timestamp >= $start${cleanClause} AND blob6 = 'in' AND blob1 IN ('page_view', 'join_click')
+    WHERE timestamp >= $start AND timestamp < $end${cleanClause} AND blob6 = 'in' AND blob1 IN ('page_view', 'join_click')
     GROUP BY blob3, blob4, blob1 ORDER BY total DESC LIMIT 300`;
   const byChannelDevice=`SELECT blob4 AS source, blob7 AS device, blob8 AS os, blob1 AS event, COUNT(*) AS total
     FROM ${DATASET}
-    WHERE timestamp >= $start${cleanClause} AND blob1 IN ('page_view','community_form_success')
+    WHERE timestamp >= $start AND timestamp < $end${cleanClause} AND blob1 IN ('page_view','community_form_success')
     GROUP BY blob4, blob7, blob8, blob1 ORDER BY total DESC LIMIT 500`;
   try{
     const responses=await Promise.all([
@@ -222,11 +235,11 @@ export async function handleReport(request,env){
     }catch(_e){}
     let communityFunnel=null;
     try{
-      const q="SELECT blob4 AS source, blob1 AS event, COUNT(*) AS total FROM "+DATASET+" WHERE timestamp >= $start"+cleanClause+" AND blob1 IN ('community_form_open','community_form_attempt','community_form_error','community_form_success','community_region_denied','community_group_unavailable','community_standby_selected') GROUP BY blob4, blob1 ORDER BY total DESC LIMIT 300";
+      const q="SELECT blob4 AS source, blob1 AS event, COUNT(*) AS total FROM "+DATASET+" WHERE timestamp >= $start AND timestamp < $end"+cleanClause+" AND blob1 IN ('community_form_open','community_form_attempt','community_form_error','community_form_success','community_region_denied','community_group_unavailable','community_standby_selected') GROUP BY blob4, blob1 ORDER BY total DESC LIMIT 300";
       const extra=await env.ANALYTICS_SQL.query({query:q,params});
       if(Array.isArray(extra?.data))communityFunnel=extra.data.map(r=>({source:String(r.source||'direct').slice(0,32),event:String(r.event),total:metric(r)}));
     }catch(_e){}
-    return json({ok:true,days,asOf:new Date().toISOString(),start,
+    return json({ok:true,days,asOf:new Date().toISOString(),start,end,timezone:zone,from,to,
       sourceType:'Cloudflare Analytics Engine aggregate events',
       countsAre:env.ANALYTICS_IP_DEDUP_ENABLED==='true'?'Events recorded after enabling are limited to one count per public IP per rolling 24h for each of page_view and join_click. Earlier aggregate events are not recalculated. IPs are not individuals or confirmed WhatsApp joins.':'Event counts include repeats. Browser tab estimates are NOT verified unique visitors or confirmed WhatsApp joins.',
       ipDedup:{enabled:env.ANALYTICS_IP_DEDUP_ENABLED==='true',hours:Math.max(1,Math.min(168,Number(env.ANALYTICS_IP_DEDUP_HOURS)||24)),historicalEventsNotReprocessed:true,scope:'statistics_only'},
