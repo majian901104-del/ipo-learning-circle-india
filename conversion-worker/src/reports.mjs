@@ -66,7 +66,8 @@ function daily(rows){
     if(!/^\d{4}-\d\d-\d\d$/.test(day))continue;
     if(!map.has(day))map.set(day,{day,views:0,redirects:0,visitorSessions:0,clickSessions:0});
     const rec=map.get(day);
-    if(row.event==='page_view')rec.views+=metric(row);
+    if(row.event==='community_form_success')rec.registrations=(rec.registrations||0)+metric(row);
+    else if(row.event==='page_view')rec.views+=metric(row);
     else if(row.event==='join_click')rec.redirects+=metric(row);
     else if(row.event==='page_session')rec.visitorSessions+=metric(row);
     else if(row.event==='join_session')rec.clickSessions+=metric(row);
@@ -184,7 +185,8 @@ export async function handleReport(request,env){
   const timeseries=`SELECT ${dateExpression} AS day, blob1 AS event, COUNT(*) AS total
     FROM ${DATASET}
     WHERE timestamp >= $start AND timestamp < $end${cleanClause}
-    GROUP BY day, blob1 ORDER BY day ASC LIMIT 90`;
+    AND blob1 IN ('page_view','join_click','page_session','join_session','community_form_success')
+    GROUP BY day, blob1 ORDER BY day ASC LIMIT 200`;
   const byCountry=`SELECT blob6 AS country, blob10 AS region, blob1 AS event, COUNT(*) AS total
     FROM ${DATASET}
     WHERE timestamp >= $start AND timestamp < $end${cleanClause}
