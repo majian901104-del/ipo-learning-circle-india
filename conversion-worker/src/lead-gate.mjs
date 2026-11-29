@@ -51,6 +51,30 @@ async function storage(env){
 
 // Optional lead metadata is isolated from mandatory registration. If the schema
 // has not yet been migrated, the original registration flow remains available.
+async function extendedMetadataReady(env){
+ const cols=['device_brand','device_model','browser_name','city_name'];
+ try{
+  for(const col of cols){
+   try{await env.LINK_DB.prepare('SELECT '+col+' FROM community_leads LIMIT 0').all()}
+   catch(_e){try{await env.LINK_DB.prepare('ALTER TABLE community_leads ADD COLUMN '+col+' TEXT').run()}catch(_race){} await env.LINK_DB.prepare('SELECT '+col+' FROM community_leads LIMIT 0').all()}
+  }
+  return true;
+ }catch(_e){return false}
+}
+function optionalMetadata(request,body){
+ const allowed=body.get('metadata_consent')==='yes'&&request.headers.get('DNT')!=='1'&&request.headers.get('Sec-GPC')!=='1';
+ if(!allowed)return {allowed:false,device:null,os:null,region:null,city:null,brand:null,model:null,browser:null};
+ const ua=request.headers.get('User-Agent')||'';
+ const clean=v=>typeof v==='string'&&v.trim()&&v.length<=100&&!/[<>\p{C}]/u.test(v)?v.trim():null;
+ const os=/iPhone|iPad|iPod/i.test(ua)?'ios':/Android/i.test(ua)?'android':/Windows/i.test(ua)?'windows':/CrOS/i.test(ua)?'chromeos':/Macintosh/i.test(ua)?'macos':/Linux/i.test(ua)?'linux':null;
+ const device=/iPad|Tablet|\bSM-[TX][0-9A-Z]+\b/i.test(ua)?'tablet':/iPhone|iPod|Mobile/i.test(ua)||request.headers.get('Sec-CH-UA-Mobile')==='?1'?'mobile':os==='android'||!os?null:'desktop';
+ let model=os==='android'?clean(body.get('device_model')||request.headers.get('Sec-CH-UA-Model')?.replace(/^"|"$/g,'')):null;
+ if(model==='K'||model==='Android')model=null;
+ const signature=(model||'')+' '+ua;
+ const brand=os==='ios'?'Apple':/\bSM-[A-Z0-9]+|Samsung/i.test(signature)?'Samsung':/Redmi|Xiaomi|POCO/i.test(signature)?'Xiaomi':/\bVivo\b/i.test(signature)?'Vivo':/OPPO/i.test(signature)?'OPPO':/Realme|\bRMX\d+/i.test(signature)?'Realme':/OnePlus/i.test(signature)?'OnePlus':/Pixel/i.test(signature)?'Google':null;
+ const browser=/FBAN|FBAV/i.test(ua)?'Facebook':/Instagram/i.test(ua)?'Instagram':/Edg/i.test(ua)?'Edge':/CriOS|Chrome/i.test(ua)?'Chrome':/Firefox|FxiOS/i.test(ua)?'Firefox':/Safari/i.test(ua)?'Safari':null;
+ return {allowed:true,device,os,region:clean(request.cf?.regionCode),city:clean(request.cf?.city),brand,model,browser};
+}
 async function metadataReady(env){
  try{await env.LINK_DB.prepare('SELECT device_type, operating_system, country_code, region_code, metadata_opt_in FROM community_leads LIMIT 0').all();return true}catch(_e){return false}
 }
@@ -68,6 +92,7 @@ function render({formToken='',data={},message='',unavailable=false}={}){
  '<div class="phone"><span>+91</span><input id="phone" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" required pattern="[6-9][0-9]{9}" minlength="10" maxlength="10" placeholder="10-digit mobile number"></div>'+
  '<small>Indian number only. Enter 10 digits beginning with 6, 7, 8 or 9; do not repeat +91.</small>'+
  '<label class="check"><input type="checkbox" name="consent" value="yes" required><span>I agree to the <a href="'+HOME+'/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Notice</a> and the use of my details for my community invitation.</span></label>'+
+ '<label class="check"><input type="checkbox" name="metadata_consent" value="yes"><span>Optional: allow device, browser and approximate IP region/city details to be linked to my registration for service analysis. Declining does not affect registration.</span></label>'+
  '<p class="note">Basic service statistics use broad device and region categories without adding them to your contact record. Browser privacy signals are respected. See our <a href="'+HOME+'/privacy.html">Privacy Notice</a>.</p>'+
  '<div class="honeypot" aria-hidden="true"><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>'+
  '<button type="submit">JOIN WHATSAPP GROUP →</button>'+
@@ -181,10 +206,13 @@ export async function handleLeadGate(request,env,record){
  if(!nonce){await stage('community_form_error');return render({message:'Your form has expired. Please use this new form.',data:meta,formToken:await tokenNew(env)})}
  const name=validName(body.get('full_name')),phone=validPhone(body.get('whatsapp')),age=body.get('age_range');
  if(!name||!phone||!['18–24','25–34','35–44','45–54','55+'].includes(age)||body.get('consent')!=='yes'){await stage('community_form_error');return render({message:'Enter a valid name, age range, 10-digit Indian mobile number and required consent.',data:meta,formToken:await tokenNew(env)})}
+ const md=optionalMetadata(request,body);
  let result;try{
   const values=[nonce,name,phone,meta.source,meta.campaign,meta.medium,0,Math.floor(Date.now()/1000),age];
-  if(await metadataReady(env)){
-   result=await env.LINK_DB.prepare('INSERT OR IGNORE INTO community_leads(request_nonce,full_name,whatsapp_number,source,campaign,medium,updates_opt_in,created_at,age_range,device_type,operating_system,country_code,region_code,metadata_opt_in) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...values,null,null,'IN',null,0).run();
+  if(await metadataReady(env)&&await extendedMetadataReady(env)){
+   result=await env.LINK_DB.prepare('INSERT OR IGNORE INTO community_leads(request_nonce,full_name,whatsapp_number,source,campaign,medium,updates_opt_in,created_at,age_range,device_type,operating_system,country_code,region_code,metadata_opt_in,device_brand,device_model,browser_name,city_name) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...values,md.device,md.os,'IN',md.region,md.allowed?1:0,md.brand,md.model,md.browser,md.city).run();
+  }else if(await metadataReady(env)){
+   result=await env.LINK_DB.prepare('INSERT OR IGNORE INTO community_leads(request_nonce,full_name,whatsapp_number,source,campaign,medium,updates_opt_in,created_at,age_range,device_type,operating_system,country_code,region_code,metadata_opt_in) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...values,md.device,md.os,'IN',md.region,md.allowed?1:0).run();
   }else{
    result=await env.LINK_DB.prepare('INSERT OR IGNORE INTO community_leads(request_nonce,full_name,whatsapp_number,source,campaign,medium,updates_opt_in,created_at,age_range) VALUES(?,?,?,?,?,?,?,?,?)').bind(...values).run();
   }
@@ -223,12 +251,13 @@ export async function handleLeadAdmin(request,env){
   if(before&&!/^[1-9][0-9]{0,11}$/.test(before))return json({ok:false,error:'invalid_cursor'},400,origin);
   try{
    const ready=await metadataReady(env);
-   const q='SELECT id,full_name,whatsapp_number,source,campaign,medium,updates_opt_in,created_at,age_range'+(ready?',device_type,operating_system,country_code,region_code,metadata_opt_in':'')+' FROM community_leads';
+   const extended=ready&&await extendedMetadataReady(env);
+   const q='SELECT id,full_name,whatsapp_number,source,campaign,medium,updates_opt_in,created_at,age_range'+(ready?',device_type,operating_system,country_code,region_code,metadata_opt_in':'')+(extended?',device_brand,device_model,browser_name,city_name':'')+' FROM community_leads';
    const rows=before?
     await env.LINK_DB.prepare(q+' WHERE id < ? ORDER BY id DESC LIMIT 51').bind(Number(before)).all():
     await env.LINK_DB.prepare(q+' ORDER BY id DESC LIMIT 51').all();
    const items=rows?.results||[],shown=items.slice(0,50);
-   return json({ok:true,leads:shown,nextBefore:items.length>50?shown[shown.length-1].id:null,retentionDays:90,metadataReady:ready},200,origin);
+   return json({ok:true,leads:shown,nextBefore:items.length>50?shown[shown.length-1].id:null,retentionDays:90,metadataReady:ready,extendedMetadataReady:extended},200,origin);
   }catch(_e){return json({ok:false,error:'lead_storage_unavailable'},503,origin)}
  }
  if(request.method==='DELETE'){
