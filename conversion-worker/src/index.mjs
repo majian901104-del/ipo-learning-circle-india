@@ -101,12 +101,20 @@ export default {
   if(leadAdminResponse)return leadAdminResponse;
   // Server-side admission gate only for WhatsApp registration (GET and POST).
   // Run before any contact collection. No impact on administrator dashboard.
-  if(url.pathname==='/join'&&request.cf?.country!=='IN'){
-    const headers={...cors(origin),'Cache-Control':'no-store,private','X-Robots-Tag':'noindex,nofollow'};
-    if(request.headers.get('Accept')==='application/json'&&ALLOW_ORIGINS.has(origin))
-      return reply(JSON.stringify({ok:false,error:'region'}),403,{...headers,'Content-Type':'application/json; charset=utf-8'});
-    return reply('Community registration is available in India only. If you are in India, disable your VPN and try again.',403,
-      {...headers,'Content-Type':'text/plain; charset=utf-8'});
+  // Free, conservative network screening; no external IP lookup or raw IP retention.
+  if(['/join','/join-token','/entry'].includes(url.pathname)){
+    const cf=request.cf||{};
+    const org=String(cf.asOrganization||'').trim();
+    const asn=Number(cf.asn);
+    const hosting=/\b(?:amazon web services|amazon\.com|google cloud|google llc|microsoft corporation|microsoft azure|digitalocean|ovhcloud|ovh sas|hetzner|linode|vultr|choopa|m247|datacamp|leaseweb|nordvpn|proton vpn|surfshark|expressvpn|packet hub|hosting|data cent(?:er|re)|colocation)\b/i.test(org);
+    const risk=cf.country==='T1'?'network':cf.country!=='IN'?'region':!Number.isInteger(asn)||asn<=0||!org?'network_unverified':hosting?'network':null;
+    if(risk){
+      const headers={...cors(origin),'Cache-Control':'no-store,private','X-Robots-Tag':'noindex,nofollow'};
+      const message=risk==='region'?'Community registration is available in India only.':risk==='network_unverified'?'Network verification unavailable. Please retry using a local mobile or broadband connection.':'Please disconnect VPN or proxy and use a local Indian mobile or broadband connection.';
+      if(url.pathname==='/join-token'||request.headers.get('Accept')==='application/json')
+        return reply(JSON.stringify({ok:false,error:risk}),403,{...headers,'Content-Type':'application/json; charset=utf-8'});
+      return reply(message,403,{...headers,'Content-Type':'text/plain; charset=utf-8'});
+    }
   }
   const leadGateResponse=await handleLeadGate(request,env,record);
   if(leadGateResponse)return leadGateResponse;
@@ -125,7 +133,7 @@ export default {
         }
       }
     }
-    return reply(JSON.stringify({version:'4.8',checkedAt:new Date().toISOString(),checkDurationMs:Date.now()-started,databaseCheck,registrationCheck,primaryCheck,status:'ok',aggregate:!!env.ANALYTICS,linkDatabaseConnected:!!env.LINK_DB,routeMode:env.LINK_MODE_ENABLED==='true'?'protected':env.LINK_DYNAMIC_TARGET_ENABLED==='true'?'dynamic_primary':'legacy',leadFormEnabled:env.JOIN_LEAD_FORM_ENABLED==='true',ipDedupEnabled:dedupEnabled(env),ipDedupWindowHours:dedupHours(env),ipDedupReady:dedupReady(env),ipDedupScope:'statistics_only',inviteIndiaOnly:true,socialSourcePolicy:env.JOIN_SOURCE_POLICY||'observe'}),
+    return reply(JSON.stringify({version:'5.0',checkedAt:new Date().toISOString(),checkDurationMs:Date.now()-started,databaseCheck,registrationCheck,primaryCheck,status:'ok',aggregate:!!env.ANALYTICS,linkDatabaseConnected:!!env.LINK_DB,routeMode:env.LINK_MODE_ENABLED==='true'?'protected':env.LINK_DYNAMIC_TARGET_ENABLED==='true'?'dynamic_primary':'legacy',leadFormEnabled:env.JOIN_LEAD_FORM_ENABLED==='true',ipDedupEnabled:dedupEnabled(env),ipDedupWindowHours:dedupHours(env),ipDedupReady:dedupReady(env),ipDedupScope:'statistics_only',inviteIndiaOnly:true,networkScreening:'asn_org_basic',socialSourcePolicy:env.JOIN_SOURCE_POLICY||'observe'}),
       200,{'Content-Type':'application/json',...cors(origin)});
   }
   if(url.pathname==='/collect'){
