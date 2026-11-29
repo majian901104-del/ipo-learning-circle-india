@@ -241,7 +241,18 @@ export async function handleReport(request,env){
       const extra=await env.ANALYTICS_SQL.query({query:q,params});
       if(Array.isArray(extra?.data))communityFunnel=extra.data.map(r=>({source:String(r.source||'direct').slice(0,32),event:String(r.event),total:metric(r)}));
     }catch(_e){}
-    return json({ok:true,days,asOf:new Date().toISOString(),start,end,timezone:zone,from,to,
+    let adAccounts=null;
+    try{
+      const q=`SELECT blob11 AS ad_account, blob1 AS event, COUNT(*) AS total FROM ${DATASET} WHERE timestamp >= $start AND timestamp < $end${cleanClause} AND blob1 IN ('page_view','join_click','community_form_open','community_form_attempt','community_form_success') GROUP BY blob11,blob1 LIMIT 50`;
+      const extra=await env.ANALYTICS_SQL.query({query:q,params});
+      if(Array.isArray(extra?.data)){
+        const groups={a:{account:'a',views:0,redirects:0,opens:0,attempts:0,registrations:0},b:{account:'b',views:0,redirects:0,opens:0,attempts:0,registrations:0},unknown:{account:'unknown',views:0,redirects:0,opens:0,attempts:0,registrations:0}};
+        const fields={page_view:'views',join_click:'redirects',community_form_open:'opens',community_form_attempt:'attempts',community_form_success:'registrations'};
+        for(const row of extra.data){const k=Object.hasOwn(groups,row.ad_account)?row.ad_account:'unknown';if(Object.hasOwn(fields,row.event))groups[k][fields[row.event]]+=metric(row)}
+        adAccounts=Object.values(groups);
+      }
+    }catch(_e){}
+    return json({ok:true,adAccounts,days,asOf:new Date().toISOString(),start,end,timezone:zone,from,to,
       sourceType:'Cloudflare Analytics Engine aggregate events',
       countsAre:env.ANALYTICS_IP_DEDUP_ENABLED==='true'?'Events recorded after enabling are limited to one count per public IP per rolling 24h for each of page_view and join_click. Earlier aggregate events are not recalculated. IPs are not individuals or confirmed WhatsApp joins.':'Event counts include repeats. Browser tab estimates are NOT verified unique visitors or confirmed WhatsApp joins.',
       ipDedup:{enabled:env.ANALYTICS_IP_DEDUP_ENABLED==='true',hours:Math.max(1,Math.min(168,Number(env.ANALYTICS_IP_DEDUP_HOURS)||24)),historicalEventsNotReprocessed:true,scope:'statistics_only'},
