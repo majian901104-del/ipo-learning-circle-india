@@ -200,7 +200,7 @@
   let campaign=clean(q.get('utm_campaign')||window.AngelCampaign?.get('utm_campaign'),48);
   if(!/[a-z0-9]/.test(campaign))campaign='unknown';
   let reject=false;try{reject=localStorage.getItem('angelresearch_ga4_consent_v1')==='denied'}catch(e){reject=true}
-  return new URLSearchParams({s:source,c:campaign,m:medium,stats:reject||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1'?'0':'1'});
+  return new URLSearchParams({s:source,c:campaign,m:medium,px:['a','b'].includes(pixelRoute)?pixelRoute:'unknown',stats:reject||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1'?'0':'1'});
  }
  function timedFetch(url,options,ms){if(typeof AbortController!=='function')return fetch(url,options);const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),ms);return fetch(url,{...options,signal:controller.signal}).finally(()=>clearTimeout(timer))}
  function prepare(){
