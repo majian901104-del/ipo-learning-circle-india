@@ -19,7 +19,19 @@ async function load(){
  const all=Object.values(counts).reduce((a,b)=>a+b,0),blocked=all-(counts.allow||0)-(counts.allow_observe||0);
  const values=[...Object.entries(outcomes).map(([k,label])=>[label,counts[k]||0]),['拦截率',all?(100*blocked/all).toFixed(1)+'%':'—']];
  for(const [name,value] of values){const box=d.createElement('div');box.className='metric';const l=d.createElement('span'),v=d.createElement('strong');l.textContent=name;v.textContent=String(value);box.append(l,v);$('net-metrics').append(box)}
- for(const x of data.operators){const tr=row($('net-operators'),[x.org,'AS'+x.asn,outcomes[x.outcome]||x.outcome,x.n]);const td=d.createElement('td');if(x.asn>0){const b=d.createElement('button');b.type='button';b.textContent='编辑规则';b.addEventListener('click',()=>{$('net-asn').value=x.asn;$('net-action').value=['network_unverified','allow_observe'].includes(x.outcome)?'allow':'deny';$('net-note').focus()});td.append(b)}tr.append(td)}
+ const brands={45609:'Bharti Airtel',24560:'Bharti Airtel',9829:'BSNL',38266:'Vodafone Idea (Vi)',45271:'Vodafone Idea (Vi)',24186:'RailTel',17665:'ONEOTT / One Broadband',16509:'Amazon Web Services',55836:'Reliance Jio',55577:'ACT Fibernet',45775:'Wish Net'};
+ const grouped=new Map();
+ for(const x of data.operators){
+  const key=x.asn>0?'AS'+x.asn:'unknown:'+x.org;
+  if(!grouped.has(key))grouped.set(key,{asn:x.asn,org:x.org,counts:{},total:0});
+  const g=grouped.get(key),n=Number(x.n)||0;g.counts[x.outcome]=(g.counts[x.outcome]||0)+n;g.total+=n;
+ }
+ for(const x of [...grouped.values()].sort((a,b)=>b.total-a.total)){
+  const tr=row($('net-operators'),[brands[x.asn]||x.org,x.asn>0?'AS'+x.asn:'未知',Object.entries(x.counts).map(([k,n])=>(outcomes[k]||k)+'：'+n).join(' / '),x.total]);
+  if(brands[x.asn])tr.firstChild.title=x.org;
+  const td=d.createElement('td');
+  if(x.asn>0){const b=d.createElement('button');b.type='button';b.textContent='编辑规则';b.addEventListener('click',()=>{$('net-asn').value=x.asn;$('net-action').value=data.rules.find(y=>y.asn===x.asn)?.decision||'reset';$('net-note').value='';$('net-note').focus()});td.append(b)}tr.append(td);
+ }
  for(const x of data.rules)row($('net-rules'),['AS'+x.asn,actions[x.decision]||x.decision,x.note,new Date(x.updated*1000).toLocaleString()]);
  for(const x of data.audit)row($('net-audit'),['AS'+x.asn,actions[x.action]||x.action,x.note,new Date(x.at*1000).toLocaleString()]);
  $('net-defaults').textContent='内置白名单：'+data.defaults.map(x=>'AS'+x).join('、');
