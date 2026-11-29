@@ -11,7 +11,7 @@
 <div class="sidebar-bottom"><div class="sidebar-status"><span class="signal-dot" aria-hidden="true"></span> CLOUDFLARE · OPERATIONS</div><p>私有报表需要管理员密钥授权。公网 IP 不等于真实独立人数；重复点击允许访问，但统计可按 IP 去重。</p><small>ANGEL RESEARCH © 2026</small></div></aside>
 <div class="admin-sidebar-overlay" id="admin-sidebar-overlay" hidden></div><div class="admin-main">
 <header class="admin-header"><div class="header-leading"><button type="button" class="menu-toggle" id="admin-menu-toggle" aria-label="打开导航菜单" aria-expanded="false" aria-controls="admin-sidebar">☰</button><div class="header-breadcrumb"><span>ANGEL RESEARCH</span><span class="crumb-arrow">›</span><strong id="admin-current-title">总览中心</strong></div></div>
-<div class="header-trailing"><span class="header-tz">数据汇总时区 UTC</span><span class="header-private"><i class="private-dot"></i> 私有统计</span><a href="promotion-kit.html" class="header-action">＋ 新建推广链接</a></div></header>
+<div class="header-trailing"><span class="header-tz">数据汇总时区：越南</span><span class="header-private"><i class="private-dot"></i> 私有统计</span><a href="promotion-kit.html" class="header-action">＋ 新建推广链接</a></div></header>
 <main class="admin-workspace" id="main">
 <div class="workspace-head"><div class="workspace-heading"><span class="workspace-eyebrow">INDIA OPERATIONS INTELLIGENCE · CONTROL CENTER V3.8</span><h1 id="admin-page-heading">全站运营总览</h1><p id="admin-page-subtitle">广告投放监控、访问统计与数据质量分析，一站式管理。</p></div>
 <div class="workspace-badge"><span class="badge-pulse"></span><div><strong>Cloudflare Analytics</strong><small id="source-status" class="source-status"><span class="status-dot"></span> 尚未解锁管理权限</small></div></div></div>
@@ -39,7 +39,7 @@
    <div class="time-controls" role="group" aria-label="选择统计周期">
     <button class="time-btn" type="button" data-days="1" aria-pressed="false">最近24小时</button>
     <button class="time-btn active" type="button" data-days="7" aria-pressed="true">最近7天</button>
-    <button class="time-btn" type="button" data-days="30" aria-pressed="false">最近30天</button>
+    <button class="time-btn" type="button" data-days="30" aria-pressed="false">最近30天</button><button class="time-btn" type="button" data-calendar="today">今日</button><button class="time-btn" type="button" data-calendar="yesterday">昨日</button><button class="time-btn" type="button" data-calendar="custom">指定日期／区间</button><div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px"><label>统计时区 <select id="report-tz"><option value="vn">越南 UTC+7</option><option value="in">印度 UTC+5:30</option><option value="cn">中国 UTC+8</option></select></label><label>开始 <input id="report-from" type="date"></label><label>结束 <input id="report-to" type="date"></label><button type="button" id="report-apply" class="action outline">查询日期</button><span id="report-range-label" role="status"></span></div>
    </div>
    <div class="right-tools"><span id="updated-at">等待获取数据</span>
     <button class="action outline" id="refresh" type="button">↻ 刷新</button>
@@ -72,7 +72,7 @@
    <section class="panel graph-panel"><div class="section-top"><div><div class="kicker">访问趋势</div><h2>每日访问与跳转变化</h2></div>
     <div class="legend"><span><i class="view-swatch"></i> 页面访问</span><span><i class="click-swatch"></i> WS跳转</span></div></div>
     <div class="chart" id="daily-chart" role="img" aria-label="每日网站访问和社群跳转的汇总图"></div>
-    <div class="helper">显示汇总请求次数，不是独立人数。图表日期使用 UTC 时间。</div>
+    <div class="helper">显示汇总请求次数，不是独立人数。图表日期按所选统计时区汇总。</div>
    </section>
    <section class="panel geo-panel"><div class="section-top"><div><div class="kicker">访客国家</div><h2>各国家／地区访问情况</h2></div></div>
     <div id="country-list" class="country-list"></div><div class="helper">基于 Cloudflare 接收请求的近似地理信息，不代表真实居住地。</div>
@@ -138,7 +138,7 @@
  <small id="leads-page-count">尚无可查看的记录</small><button type="button" id="leads-more" class="action outline" hidden>加载更早 50 条</button>
  </div></div></section>
  <section id="panel-network" class="admin-view-panel" data-admin-panel="network" hidden aria-label="网络拦截监控">
-<div class="section-heading"><div><span class="section-index">NETWORK SECURITY / V5.3</span><h2>网络拦截监控</h2><p>印度运营商准入、风险网络拦截与动态 ASN 规则。</p></div></div>
+<div class="section-heading"><div><span class="section-index">NETWORK SECURITY / V5.8</span><h2>网络拦截监控</h2><p>印度运营商准入、风险网络拦截与动态 ASN 规则。</p></div></div>
 <div class="panel" style="padding:20px"><label>时间范围 <select id="net-days"><option value="1">今日 UTC</option><option value="7">近7天</option><option value="30">近30天</option></select></label> <button type="button" id="net-refresh">刷新统计</button><p id="net-status" role="status">登录后读取数据</p>
 <div class="metrics" id="net-metrics" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px"></div>
 <p class="helper">仅统计入口准入检查及被拒绝的提交请求，不代表独立人数或实际入群人数；风险网络为规则判定，并非确证 VPN。统计保留约30天。</p></div>
@@ -175,9 +175,9 @@
 <footer class="admin-footer"><span>ANGEL RESEARCH / OPERATIONS CENTER · V3.8</span><span>受保护的统计数据 · 仅供管理评估</span></footer>
 </div></div>
 <script src="conversion-config.js" defer></script>
-<script src="analytics-dashboard.js?v=20261129-v78" defer></script>
+<script src="analytics-dashboard.js?v=20261130-v59" defer></script>
 <script src="analytics-dashboard-v323.js?v=20261129-v53" defer></script>
 <script src="link-management.js?v=20261015-v36" defer></script>
 <script src="ops-health-v34.js?v=20261128-v44" defer></script>
 <script src="leads-admin-v37.js?v=20261129-v54" defer></script>
-<script src="network-admin-v53.js" defer></script></body></html>
+<script src="network-admin-v53.js?v=59" defer></script></body></html>
