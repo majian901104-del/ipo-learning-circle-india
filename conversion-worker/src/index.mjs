@@ -10,6 +10,7 @@
  */
 'use strict';
 import {handleReport} from './reports.mjs';
+import {handleNetworkAdmin,overrideFor,countNetwork,cleanupNetwork} from './network-admin.mjs';
 import {handleAdminSession} from './admin-session.mjs';
 import {handleLeadGate,handleLeadAdmin} from './lead-gate.mjs';
 import {handleLinkRoute,dynamicPrimaryUrl} from './link-management.mjs';
@@ -82,6 +83,7 @@ function reply(body,status,headers){
 }
 export default {
  async scheduled(_event,env){
+  await cleanupNetwork(env);
   if(env.LINK_DB){
    await env.LINK_DB.prepare('DELETE FROM link_grants WHERE expires_at < ?').bind(Math.floor(Date.now()/1000)-86400).run();
    // Cleanup: delete expired keyed-IP statistical identifiers.
@@ -92,11 +94,13 @@ export default {
    try{await env.LINK_DB.prepare('DELETE FROM link_ip_limits WHERE expires_at <= ?').bind(Math.floor(Date.now()/1000)).run()}catch(_e){}
   }
  },
- async fetch(request,env){
+ async fetch(request,env,ctx){
   const url=new URL(request.url);
   const origin=request.headers.get('Origin')||'';
   const adminSessionResponse=await handleAdminSession(request,env);
   if(adminSessionResponse)return adminSessionResponse;
+  const networkAdminResponse=await handleNetworkAdmin(request,env);
+  if(networkAdminResponse)return networkAdminResponse;
   const leadAdminResponse=await handleLeadAdmin(request,env);
   if(leadAdminResponse)return leadAdminResponse;
   // Server-side admission gate only for WhatsApp registration (GET and POST).
@@ -110,7 +114,12 @@ export default {
     const approvedAccessAsns=new Set([55836,24560,45609,38266,55410,9829,24309,18209,133982,17488,134674,24186]);
     // Owner-confirmed test VPN exit; exact match only, not a whole shared subnet.
     const knownVpnExit=request.headers.get('CF-Connecting-IP')==='95.135.232.162';
-    const risk=cf.country==='T1'?'network':cf.country!=='IN'?'region':!Number.isInteger(asn)||asn<=0||!org?'network_unverified':hosting||asn===2914||knownVpnExit?'network':!approvedAccessAsns.has(asn)?'network_unverified':null;
+    const override=await overrideFor(env,asn);
+    const risk=cf.country==='T1'?'network':cf.country!=='IN'?'region':!Number.isInteger(asn)||asn<=0||!org?'network_unverified':hosting||asn===2914||knownVpnExit||override==='deny'?'network':override==='remove'||(override!=='allow'&&!approvedAccessAsns.has(asn))?'network_unverified':null;
+    // Count eligibility checks, not unique people; no double count of normal POST after token.
+    if((url.pathname==='/join-token'&&request.method==='GET')||(url.pathname==='/join'&&request.method==='GET')||(url.pathname==='/entry'&&request.method==='GET')||(risk&&request.method==='POST')){
+      const task=countNetwork(env,request,risk);if(ctx?.waitUntil)ctx.waitUntil(task);else await task;
+    }
     if(risk){
       const headers={...cors(origin),'Cache-Control':'no-store,private','X-Robots-Tag':'noindex,nofollow'};
       const message=risk==='region'?'Community registration is available in India only.':risk==='network_unverified'?'Network verification unavailable. Please retry using a local mobile or broadband connection.':'Please disconnect VPN or proxy and use a local Indian mobile or broadband connection.';
@@ -136,7 +145,7 @@ export default {
         }
       }
     }
-    return reply(JSON.stringify({version:'5.2',checkedAt:new Date().toISOString(),checkDurationMs:Date.now()-started,databaseCheck,registrationCheck,primaryCheck,status:'ok',aggregate:!!env.ANALYTICS,linkDatabaseConnected:!!env.LINK_DB,routeMode:env.LINK_MODE_ENABLED==='true'?'protected':env.LINK_DYNAMIC_TARGET_ENABLED==='true'?'dynamic_primary':'legacy',leadFormEnabled:env.JOIN_LEAD_FORM_ENABLED==='true',ipDedupEnabled:dedupEnabled(env),ipDedupWindowHours:dedupHours(env),ipDedupReady:dedupReady(env),ipDedupScope:'statistics_only',inviteIndiaOnly:true,networkScreening:'asn_allowlist_vpn_blacklist',socialSourcePolicy:env.JOIN_SOURCE_POLICY||'observe'}),
+    return reply(JSON.stringify({version:'5.3',checkedAt:new Date().toISOString(),checkDurationMs:Date.now()-started,databaseCheck,registrationCheck,primaryCheck,status:'ok',aggregate:!!env.ANALYTICS,linkDatabaseConnected:!!env.LINK_DB,routeMode:env.LINK_MODE_ENABLED==='true'?'protected':env.LINK_DYNAMIC_TARGET_ENABLED==='true'?'dynamic_primary':'legacy',leadFormEnabled:env.JOIN_LEAD_FORM_ENABLED==='true',ipDedupEnabled:dedupEnabled(env),ipDedupWindowHours:dedupHours(env),ipDedupReady:dedupReady(env),ipDedupScope:'statistics_only',inviteIndiaOnly:true,networkScreening:'asn_allowlist_vpn_blacklist',networkAdmin:true,socialSourcePolicy:env.JOIN_SOURCE_POLICY||'observe'}),
       200,{'Content-Type':'application/json',...cors(origin)});
   }
   if(url.pathname==='/collect'){
