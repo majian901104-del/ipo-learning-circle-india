@@ -63,7 +63,8 @@ async function record(env,request,kind,fields){
         scalar(hardware.device,12),
         scalar(hardware.os,14),
         scalar(fields.model||'unknown',36),
-        scalar(request.cf?.regionCode||'unknown',12)
+        scalar(request.cf?.regionCode||'unknown',12),
+        ['a','b'].includes(fields.adAccount)?fields.adAccount:'unknown'
       ],
       doubles:[1],
       indexes:['v31']
@@ -145,7 +146,7 @@ export default {
         }
       }
     }
-    return reply(JSON.stringify({version:'5.7',checkedAt:new Date().toISOString(),checkDurationMs:Date.now()-started,databaseCheck,registrationCheck,primaryCheck,status:'ok',aggregate:!!env.ANALYTICS,linkDatabaseConnected:!!env.LINK_DB,routeMode:env.LINK_MODE_ENABLED==='true'?'protected':env.LINK_DYNAMIC_TARGET_ENABLED==='true'?'dynamic_primary':'legacy',leadFormEnabled:env.JOIN_LEAD_FORM_ENABLED==='true',ipDedupEnabled:dedupEnabled(env),ipDedupWindowHours:dedupHours(env),ipDedupReady:dedupReady(env),ipDedupScope:'statistics_only',inviteIndiaOnly:true,networkScreening:'india_risk_deny_unknown_observe',networkAdmin:true,socialSourcePolicy:env.JOIN_SOURCE_POLICY||'observe'}),
+    return reply(JSON.stringify({version:'6.0',checkedAt:new Date().toISOString(),checkDurationMs:Date.now()-started,databaseCheck,registrationCheck,primaryCheck,status:'ok',aggregate:!!env.ANALYTICS,linkDatabaseConnected:!!env.LINK_DB,routeMode:env.LINK_MODE_ENABLED==='true'?'protected':env.LINK_DYNAMIC_TARGET_ENABLED==='true'?'dynamic_primary':'legacy',leadFormEnabled:env.JOIN_LEAD_FORM_ENABLED==='true',ipDedupEnabled:dedupEnabled(env),ipDedupWindowHours:dedupHours(env),ipDedupReady:dedupReady(env),ipDedupScope:'statistics_only',inviteIndiaOnly:true,networkScreening:'india_risk_deny_unknown_observe',networkAdmin:true,socialSourcePolicy:env.JOIN_SOURCE_POLICY||'observe'}),
       200,{'Content-Type':'application/json',...cors(origin)});
   }
   if(url.pathname==='/collect'){
@@ -166,12 +167,12 @@ export default {
     if(!body||body.event!=='page_view'||typeof body!=='object')
       return reply(null,400,cors(origin));
     const counted=await record(env,request,'page_view',{
-      path:body.path,campaign:body.campaign,source:body.source,medium:body.medium,
+      path:body.path,campaign:body.campaign,source:body.source,medium:body.medium,adAccount:body.adAccount,
       device:body.device,os:body.os,model:body.model
     });
     // Aggregate tab-based session estimates; never send or store a visitor ID.
     if(counted&&body.firstSession===true)await record(env,request,'page_session',{
-      path:body.path,campaign:body.campaign,source:body.source,medium:body.medium,
+      path:body.path,campaign:body.campaign,source:body.source,medium:body.medium,adAccount:body.adAccount,
       device:body.device,os:body.os,model:body.model
     });
     return reply(null,204,cors(origin));
