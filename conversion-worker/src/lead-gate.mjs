@@ -92,7 +92,7 @@ function render({formToken='',data={},message='',unavailable=false}={}){
  '<div class="phone"><span>+91</span><input id="phone" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" required pattern="[6-9][0-9]{9}" minlength="10" maxlength="10" placeholder="10-digit mobile number"></div>'+
  '<small>Indian number only. Enter 10 digits beginning with 6, 7, 8 or 9; do not repeat +91.</small>'+
  '<label class="check"><input type="checkbox" name="consent" value="yes" required><span>I agree to the <a href="'+HOME+'/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Notice</a> and the use of my details for my community invitation.</span></label>'+
- '<label class="check"><input type="checkbox" name="metadata_consent" value="yes"><span>Optional: allow device, browser and approximate IP region/city details to be linked to my registration for service analysis. Declining does not affect registration.</span></label>'+
+ '<p class="note">We verify your country from your network connection to determine registration eligibility. Optional device and location details are not linked to your contact record without your permission.</p>'+
  '<p class="note">Basic service statistics use broad device and region categories without adding them to your contact record. Browser privacy signals are respected. See our <a href="'+HOME+'/privacy.html">Privacy Notice</a>.</p>'+
  '<div class="honeypot" aria-hidden="true"><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>'+
  '<button type="submit">JOIN WHATSAPP GROUP →</button>'+
