@@ -37,7 +37,7 @@ async function tokenNonce(token,env){
 }
 const campaign=url=>({source:safe(url.searchParams.get('s')||url.searchParams.get('utm_source'),32),
  campaign:safe(url.searchParams.get('c')||url.searchParams.get('utm_campaign'),48),
- medium:safe(url.searchParams.get('m')||url.searchParams.get('utm_medium'),32)});
+ medium:safe(url.searchParams.get('m')||url.searchParams.get('utm_medium'),32),adAccount:['a','b'].includes(url.searchParams.get('px'))?url.searchParams.get('px'):'unknown'});
 const validName=s=>{
  if(typeof s!=='string')return null;
  s=s.normalize('NFC').replace(/\s+/g,' ').trim();
@@ -80,7 +80,7 @@ async function metadataReady(env){
 }
 
 function render({formToken='',data={},message='',unavailable=false}={}){
- const qs=new URLSearchParams({s:data.source||'direct',c:data.campaign||'direct',m:data.medium||'direct',...(data.stats===false?{stats:'0'}:{})}).toString();
+ const qs=new URLSearchParams({s:data.source||'direct',c:data.campaign||'direct',m:data.medium||'direct',px:data.adAccount||'unknown',...(data.stats===false?{stats:'0'}:{})}).toString();
  const notice=message?'<p class="error" role="alert">'+esc(message)+'</p>':'';
  const form=unavailable?'<p class="error" role="alert">Community registration is temporarily unavailable. Please try again later.</p>':
  '<form action="/join?'+esc(qs)+'" method="POST" autocomplete="on">'+
@@ -234,7 +234,7 @@ export async function handleLeadGate(request,env,record){
  const os=/iPhone|iPad|iPod/i.test(ua)?'ios':/Android/i.test(ua)?'android':/Windows/i.test(ua)?'windows':/CrOS/i.test(ua)?'chromeos':/Macintosh|Mac OS/i.test(ua)?'macos':/Linux/i.test(ua)?'linux':'unknown';
  const device=/iPad|Tablet|Android(?!.*Mobile)/i.test(ua)?'tablet':/iPhone|iPod|Mobile/i.test(ua)?'mobile':os==='unknown'?'unknown':'desktop';
  await stage('community_form_success',{device,os});
- if(stats&&typeof record==='function')try{await record(env,request,'join_click',{path:'/join',source:meta.source,campaign:meta.campaign,medium:meta.medium,device,os})}catch(_e){}
+ if(stats&&typeof record==='function')try{await record(env,request,'join_click',{path:'/join',source:meta.source,campaign:meta.campaign,medium:meta.medium,adAccount:meta.adAccount,device,os})}catch(_e){}
  return finish();
 }
 export async function handleLeadAdmin(request,env){
