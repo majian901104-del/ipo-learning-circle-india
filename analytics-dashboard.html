@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#071b2a">
 <title>Angel Research · 统一运营管理中心 V3.8</title>
 <link rel="stylesheet" href="analytics-dashboard.css?v=20261014-v323">
-<link rel="stylesheet" href="analytics-dashboard-v323.css?v=20261014-v323"><link rel="stylesheet" href="analytics-links.css?v=20261014-v33"><link rel="stylesheet" href="analytics-v34.css?v=20261014-v34"><link rel="stylesheet" href="analytics-auth-v35.css?v=20261015-v35"></head>
+<link rel="stylesheet" href="analytics-dashboard-v323.css?v=20261014-v323"><link rel="stylesheet" href="analytics-links.css?v=20261014-v33"><link rel="stylesheet" href="analytics-v34.css?v=20261014-v34"><link rel="stylesheet" href="analytics-auth-v35.css?v=20261015-v35"><link rel="stylesheet" href="analytics-admin-v67.css?v=1"></head>
 <body class="admin-v323"><div class="admin-shell">
 <aside id="admin-sidebar" class="admin-sidebar" aria-label="后台模块导航">
 <div class="sidebar-brand"><span class="sidebar-monogram">AR</span><span class="sidebar-brand-copy"><strong>ANGEL RESEARCH</strong><small>市场情报 · 运营管理中心</small></span></div>
@@ -20,7 +20,7 @@
 <div class="ops-status-tile"><small>Cloudflare Worker</small><strong id="ops-worker-status">检查中…</strong></div>
 <div class="ops-status-tile"><small>数据库绑定</small><strong id="ops-db-status">检查中…</strong></div>
 <div class="ops-status-tile"><small>访客限制模式</small><strong id="ops-route-status">检查中…</strong></div><div class="ops-status-tile"><small>统计 IP 去重</small><strong id="ops-ip-dedup-status">检查中…</strong></div><div class="ops-status-tile"><small>进群地区限制</small><strong id="ops-india-geo-status">检查中…</strong></div>
-<div class="ops-status-tile"><small>登记数据库结构</small><strong id="ops-registration-status">检查中…</strong></div><div class="ops-status-tile"><small>主群配置</small><strong id="ops-primary-status">检查中…</strong></div><div class="ops-status-tile"><small>后端检测耗时</small><strong id="ops-latency-status">检查中…</strong></div><button id="ops-refresh" type="button" class="ops-refresh">↻ 检查状态</button>
+<div class="ops-status-tile"><small>登记数据库结构</small><strong id="ops-registration-status">检查中…</strong></div><div class="ops-status-tile"><small>主群配置</small><strong id="ops-primary-status">检查中…</strong></div><div class="ops-status-tile"><small>后端检测耗时</small><strong id="ops-latency-status">检查中…</strong></div><div class="ops-status-tile"><small>版本一致性</small><strong id="ops-version-status">检查中…</strong></div><div class="ops-status-tile"><small>小时统计数据库</small><strong id="ops-hourly-status">检查中…</strong></div><div class="ops-status-tile"><small>报表查询服务</small><strong id="ops-analytics-status">检查中…</strong></div><div class="ops-status-tile"><small>双像素回传</small><strong id="ops-pixel-status">需 Meta 验证</strong></div><button id="ops-refresh" type="button" class="ops-refresh">↻ 检查状态</button>
 </section>
 <section class="auth-panel" id="auth-panel" aria-labelledby="auth-title">
    <div class="auth-info"><div class="eyebrow muted">仅管理员可查看</div>
@@ -59,7 +59,7 @@
    <div class="metric"><span>跳转次数 ÷ 页面访问次数</span><strong id="metric-rate">—</strong><small>事件数量比率，非真实人数转化率</small></div>
    <div class="metric"><span>每位确认进群者成本</span><strong id="metric-cpa">—</strong><small>仅计算推广费用与实际进群人数均已登记的活动</small></div>
   </div>
-<section class="panel" id="community-funnel" style="margin:20px 0" aria-live="polite"><h3>登记与进群链路诊断</h3><p>连接报表后显示统计。</p></section><section class="panel" style="padding:20px;margin:16px 0"><div class="section-top"><h2>每日运营数据</h2><button type="button" id="daily-export" class="action outline">导出每日 CSV</button></div><p class="helper">按所选时区汇总；登记为授权统计事件，非实际进群人数。未记录的登记数据显示为 —。</p><div style="overflow-x:auto"><table style="width:100%;min-width:560px"><thead><tr><th>日期</th><th>访问次数</th><th>WS跳转</th><th>跳转率</th><th>授权登记成功事件</th></tr></thead><tbody id="daily-report-body"></tbody></table></div></section><div class="dashboard-tiles">
+<section class="panel v67-hourly" id="ad-account-report"><h2>广告账户独立归因</h2></section><section class="panel" id="community-funnel" style="margin:20px 0" aria-live="polite"><h3>登记与进群链路诊断</h3><p>连接报表后显示统计。</p></section><section class="panel" style="padding:20px;margin:16px 0"><div class="section-top"><h2>每日运营数据</h2><button type="button" id="daily-export" class="action outline">导出每日 CSV</button></div><p class="helper">按所选时区汇总；登记为授权统计事件，非实际进群人数。未记录的登记数据显示为 —。</p><div style="overflow-x:auto"><table style="width:100%;min-width:560px"><thead><tr><th>日期</th><th>访问次数</th><th>WS跳转</th><th>跳转率</th><th>授权登记成功事件</th></tr></thead><tbody id="daily-report-body"></tbody></table></div></section><div class="dashboard-tiles">
 <button type="button" class="dashboard-tile" data-admin-view="traffic"><span class="tile-icon" aria-hidden="true">↗</span><span><strong>访问分析中心</strong><small>每日趋势 · 国家与地区分布</small></span><span>→</span></button>
 <button type="button" class="dashboard-tile" data-admin-view="india"><span class="tile-icon" aria-hidden="true">◎</span><span><strong>印度市场分析</strong><small>印度流量 · 邦省统计</small></span><span>→</span></button>
 <button type="button" class="dashboard-tile" data-admin-view="promoters"><span class="tile-icon" aria-hidden="true">▥</span><span><strong>博主管理</strong><small>活动来源 · 费用对比</small></span><span>→</span></button></div>
@@ -138,11 +138,11 @@
  <small id="leads-page-count">尚无可查看的记录</small><button type="button" id="leads-more" class="action outline" hidden>加载更早 50 条</button>
  </div></div></section>
  <section id="panel-network" class="admin-view-panel" data-admin-panel="network" hidden aria-label="网络拦截监控">
-<div class="section-heading"><div><span class="section-index">NETWORK SECURITY / V5.8</span><h2>网络拦截监控</h2><p>印度运营商准入、风险网络拦截与动态 ASN 规则。</p></div></div>
+<div class="section-heading"><div><span class="section-index">NETWORK SECURITY / V6.7</span><h2>网络拦截监控</h2><p>印度运营商准入、风险网络拦截与动态 ASN 规则。</p></div></div>
 <div class="panel" style="padding:20px"><label>时间范围 <select id="net-days"><option value="1">今日 UTC</option><option value="7">近7天</option><option value="30">近30天</option></select></label> <button type="button" id="net-refresh">刷新统计</button><p class="helper">网络计数历史按 UTC 日期保存，不能精确重算为所选时区；操作历史使用所选时区显示。</p><p id="net-status" role="status">登录后读取数据</p>
 <div class="metrics" id="net-metrics" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px"></div>
 <p class="helper">仅统计入口准入检查及被拒绝的提交请求，不代表独立人数或实际入群人数；风险网络为规则判定，并非确证 VPN。统计保留约30天。</p></div>
-<div class="panel" style="padding:20px;margin-top:16px"><h2>运营商检查明细</h2><div style="overflow-x:auto"><table style="width:100%;min-width:520px"><thead><tr><th>运营商</th><th>ASN</th><th>判定</th><th>次数</th><th>操作</th></tr></thead><tbody id="net-operators"></tbody></table></div></div>
+<section class="panel v67-hourly"><div class="section-top"><h2>24小时网络准入明细</h2><label>统计日期 <input id="net-hour-date" type="date"></label></div><p id="net-hourly-note" class="helper">登录后读取小时统计。</p><div class="v67-scroll"><table><thead><tr><th>当地小时</th><th>放行</th><th>拦截</th><th>其中观察放行</th><th>拦截率</th><th>数据覆盖</th></tr></thead><tbody id="net-hourly-body"></tbody></table></div></section><div class="panel" style="padding:20px;margin-top:16px"><h2>运营商检查明细</h2><div style="overflow-x:auto"><table style="width:100%;min-width:520px"><thead><tr><th>运营商</th><th>ASN</th><th>判定</th><th>次数</th><th>操作</th></tr></thead><tbody id="net-operators"></tbody></table></div></div>
 <div class="panel" style="padding:20px;margin-top:16px"><h2>动态 ASN 白黑名单</h2><p>请核实运营商为印度本地接入网络后再放行。国家限制及内置风险黑名单始终优先。</p><form id="net-rule-form" style="display:flex;flex-wrap:wrap;gap:12px;align-items:end"><label>ASN <input id="net-asn" type="number" min="1" max="4294967295" required></label><label>操作 <select id="net-action"><option value="allow">加入白名单</option><option value="deny">加入黑名单</option><option value="remove">取消白名单资格</option><option value="reset">恢复默认规则</option></select></label><label>核实依据／原因 <input id="net-note" maxlength="200" required></label><button type="submit">保存规则</button></form><p id="net-defaults"></p><div style="overflow-x:auto"><table style="width:100%"><thead><tr><th>ASN</th><th>手动规则</th><th>原因</th><th>修改时间</th></tr></thead><tbody id="net-rules"></tbody></table></div><h3>最近操作记录</h3><div style="overflow-x:auto"><table style="width:100%"><thead><tr><th>ASN</th><th>操作</th><th>原因</th><th>时间</th></tr></thead><tbody id="net-audit"></tbody></table></div></div></section>
 <section id="panel-settings" class="admin-view-panel" data-admin-panel="settings" aria-label="统计口径与管理工具" hidden>
 <div class="section-heading"><div><span class="section-index">08 / DATA GOVERNANCE</span><h2>统计口径与管理工具</h2><p>了解数据边界、隐私与工具使用说明。</p></div></div><div class="notice accounting-note"><b>统计口径：</b>“估算访问会话”和“估算WS点击会话”采用同一浏览器标签页内的首次事件去重，<b>不等于真实独立人数</b>。访问次数与跳转次数可包含同一人重复操作；成功进入群组的人数需要单独核对。</div><section class="bottom-grid">
@@ -175,9 +175,9 @@
 <footer class="admin-footer"><span>ANGEL RESEARCH / OPERATIONS CENTER · V3.8</span><span>受保护的统计数据 · 仅供管理评估</span></footer>
 </div></div>
 <script src="conversion-config.js" defer></script>
-<script src="analytics-dashboard.js?v=20261130-v59b" defer></script>
+<script src="analytics-dashboard.js?v=20261130-v67" defer></script>
 <script src="analytics-dashboard-v323.js?v=20261129-v53" defer></script>
 <script src="link-management.js?v=20261015-v36" defer></script>
-<script src="ops-health-v34.js?v=20261128-v44" defer></script>
+<script src="ops-health-v34.js?v=20261130-v67" defer></script>
 <script src="leads-admin-v37.js?v=20261130-v59" defer></script>
-<script src="network-admin-v53.js?v=59b" defer></script></body></html>
+<script src="network-admin-v53.js?v=67" defer></script></body></html>
