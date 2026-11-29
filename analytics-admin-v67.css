@@ -1,0 +1,23 @@
+/* V6.7 admin-only visual refinement; existing navigation and auth preserved. */
+.admin-v323 {font-family:Inter,system-ui,-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;font-size:15px;font-variant-numeric:tabular-nums}
+.admin-v323 .panel,.admin-v323 .metric,.admin-v323 .auth-panel {border:1px solid #dbe5ec;border-radius:12px;box-shadow:0 2px 8px #17344b08}
+.admin-v323 .section-heading h2,.admin-v323 .panel h2 {font-size:clamp(18px,2vw,23px);font-weight:750;line-height:1.35;letter-spacing:-.025em}
+.admin-v323 .metric strong {font-size:clamp(25px,3vw,36px);font-weight:750;line-height:1.25}
+.admin-v323 .metric span,.admin-v323 .helper {font-size:13px;line-height:1.65}
+.admin-v323 .admin-nav-item {min-height:44px;font-size:15px}
+.admin-v323 .panel input,.admin-v323 .panel select,.admin-v323 #report-tz,.admin-v323 #report-from,.admin-v323 #report-to {max-width:100%;min-height:40px;font:inherit;border:1px solid #cbd9e3;border-radius:7px;padding:7px 10px;background:#fff;color:#183448}
+.admin-v323 .panel button,.admin-v323 .time-btn {min-height:40px;border-radius:7px;font-weight:650}
+.admin-v323 :is(button,input,select,a):focus-visible {outline:3px solid #157c83;outline-offset:2px}
+.admin-v323 .panel table {border-collapse:collapse;font-size:14px;line-height:1.55}
+.admin-v323 .panel th {background:#edf3f7;color:#234357;text-align:left;font-weight:700;padding:12px 10px;white-space:nowrap}
+.admin-v323 .panel td {padding:12px 10px;border-bottom:1px solid #e2eaf0;overflow-wrap:anywhere}
+.admin-v323 .panel tbody tr:nth-child(even){background:#f7fafc}
+.admin-v323 .v67-hourly {padding:20px;margin:16px 0}
+.admin-v323 .v67-scroll {overflow-x:auto}
+.admin-v323 .v67-scroll table {width:100%;min-width:620px}
+.admin-v323 #net-metrics {grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important}
+.admin-v323 .ops-status-tile {min-width:0;overflow-wrap:anywhere}
+.admin-v323 .ops-status-tile strong {font-size:14px;line-height:1.45}
+.admin-v323 #ops-livebar[data-health="error"] {border-color:#b84d46}
+.admin-v323 #ops-livebar[data-health="warning"] {border-color:#c59a4b}
+@media(max-width:800px){.admin-v323 .v67-hourly{padding:14px}.admin-v323 .section-top{flex-wrap:wrap;gap:10px}.admin-v323 #net-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}.admin-v323 .metric strong{font-size:26px}.admin-v323 .panel table{font-size:13px}}
