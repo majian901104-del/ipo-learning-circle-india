@@ -12,6 +12,28 @@ const pct=(num,den)=>den>0?(100*num/den).toFixed(1)+'%':'—';
 const keyFor=(item)=>String(item.source||'direct')+'|'+String(item.campaign||'direct');
 const LOCAL_KEY='angel_research_campaign_manual_v32';
 let accessKey='',report=null,days=7,filter='',loading=false,notes={},excludeTest=true,loginBusy=false;
+const zones={vn:{name:'越南',iana:'Asia/Ho_Chi_Minh',offset:420},in:{name:'印度',iana:'Asia/Kolkata',offset:330},cn:{name:'中国',iana:'Asia/Shanghai',offset:480}};
+let zone='vn',mode='rolling',pendingReport=false;
+try{const saved=w.localStorage.getItem('angel_report_timezone_v59');if(Object.hasOwn(zones,saved))zone=saved}catch(_e){}
+const dayAt=(delta=0)=>new Date(Date.now()+zones[zone].offset*60000+delta*86400000).toISOString().slice(0,10);
+const dateLabel=ms=>new Intl.DateTimeFormat('zh-CN',{timeZone:zones[zone].iana,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date(ms));
+function rangeParams(){
+ const p=new URLSearchParams({days:String(days),tz:zone,exclude_test:excludeTest?'1':'0'});
+ if(mode!=='rolling'){p.set('from',$('report-from').value);p.set('to',$('report-to').value)}
+ return p;
+}
+function timezoneUi(){
+ $('report-tz').value=zone;
+ for(const el of d.querySelectorAll('.header-tz'))el.textContent='数据汇总时区：'+zones[zone].name;
+ $('report-from').max=dayAt();$('report-to').max=dayAt();
+ w.AngelReportTime={zone,iana:zones[zone].iana,offset:zones[zone].offset,format:dateLabel};
+ if(typeof w.CustomEvent==='function')w.dispatchEvent(new w.CustomEvent('angel-report-timezone'));
+}
+function selectRange(next,button){
+ mode=next;
+ if(mode==='today'||mode==='yesterday')$('report-from').value=$('report-to').value=dayAt(mode==='today'?0:-1);
+ d.querySelectorAll('[data-days],[data-calendar]').forEach(x=>{x.classList.toggle('active',x===button);x.setAttribute('aria-pressed',x===button?'true':'false')});
+}
 let worker='';
 try{
  const config=w.AngelConversionConfig||{};
@@ -117,6 +139,7 @@ function renderTotals(){
 function renderTrend(){
  const el=$('daily-chart');el.textContent='';
  const rows=report?.daily||[];
+ const body=$('daily-report-body');if(body){body.replaceChildren();for(const item of rows){const tr=d.createElement('tr');for(const v of [item.day,fmt(item.views),fmt(item.redirects),pct(item.redirects,item.views),item.registrations==null?'—':fmt(item.registrations)])td(tr,v);body.appendChild(tr)}}
  if(!rows.length){const m=d.createElement('p');m.className='chart-empty';m.textContent='该时间段暂无访问或跳转记录。';el.appendChild(m);return}
  const max=Math.max(1,...rows.flatMap(v=>[Number(v.views)||0,Number(v.redirects)||0]));
  for(const item of rows){
@@ -254,18 +277,20 @@ function renderCommunityFunnel(){
 function render(){
  renderCommunityFunnel();
  renderTotals();renderTable();renderTrend();renderCountries();renderDevices();renderRegions();renderIndia();renderCostRank();
- $('updated-at').textContent='最后更新：'+new Date(report.asOf||Date.now()).toLocaleTimeString('zh-CN',{hour12:false});
+ $('updated-at').textContent='最后更新：'+dateLabel(report.asOf||Date.now());
  $('source-status').className='source-status ready';
  $('source-status').lastChild.textContent=' 已连接真实统计数据';
  $('auth-panel').hidden=true;$('reporting').hidden=false;
 }
 async function fetchReport(){
- if(loading||!accessKey)return;
+ if(!accessKey)return;if(loading){pendingReport=true;return;}
  if(!worker){setNotice('统计服务地址尚未配置，请检查网站连接设置。','error');return}
- loading=true;$('connect-btn').disabled=true;$('refresh').disabled=true;
+ const params=rangeParams(),requestKey=accessKey;
+ loading=true;$('connect-btn').disabled=true;$('refresh').disabled=true;$('export').disabled=true;
+ $('report-range-label').textContent='查询中…';
  setNotice('正在读取 Cloudflare 真实统计数据，请稍候…');
  try{
-   const response=await w.fetch(worker+'/report?days='+days+'&exclude_test='+(excludeTest?'1':'0'),{
+   const response=await w.fetch(worker+'/report?'+params,{
      method:'GET',mode:'cors',credentials:'omit',cache:'no-store',
      headers:{'Authorization':'Bearer '+accessKey,'Accept':'application/json'}
    });
@@ -276,11 +301,16 @@ async function fetchReport(){
    if(!response.ok||data.ok!==true||!Array.isArray(data.campaigns)){
      throw new Error(data.message||'无法获取 Cloudflare 统计数据');
    }
+   if(requestKey!==accessKey)return;
+   if(data.timezone!==params.get('tz')||(params.has('from')&&(data.from!==params.get('from')||data.to!==params.get('to'))))throw Error('Worker 尚未支持新版日期或时区，未显示错误口径的数据');
+   if(params.toString()!==rangeParams().toString()){pendingReport=true;return}
    report=data;render();
+   $('report-range-label').textContent=zones[zone].name+' · '+(data.from?data.from+' 至 '+data.to:'最近 '+data.days+' 天（滚动）');
+   $('export').disabled=false;
    const scope=data.ipDedup?.enabled?'已启用公网 IP / 24 小时统计去重（仅新事件，旧数据不会回算）':'目前按事件次数统计，IP 去重尚未启用';
    setNotice('已连接真实数据；'+(excludeTest?'已排除测试活动。':'当前包含测试活动。')+' '+scope+'。IP 不等于独立人数，点击不等于实际进群。','ok');
- }catch(error){setNotice('读取私有报表失败：'+String(error?.message||'网络错误').slice(0,200),'error')}
- finally{loading=false;$('connect-btn').disabled=false;$('refresh').disabled=false}
+ }catch(error){$('report-range-label').textContent='查询失败；旧数据未更新';setNotice('读取私有报表失败：'+String(error?.message||'网络错误').slice(0,200),'error')}
+ finally{loading=false;$('connect-btn').disabled=false;$('refresh').disabled=false;if(pendingReport){pendingReport=false;fetchReport()}}
 }
 function csvField(value){
  let s=String(value??'');
@@ -306,7 +336,7 @@ function exportCsv(){
  d.body.appendChild(a);a.click();a.remove();w.setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 function init(){
- loadNotes();
+ loadNotes();timezoneUi();$('report-from').value=$('report-to').value=dayAt();
  if(!worker)setNotice('Cloudflare 统计服务地址不可用，请检查网站配置。','error');
  $('generate-key').addEventListener('click',async()=>{
    const bytes=new Uint8Array(32);
@@ -352,12 +382,24 @@ function init(){
  w.addEventListener('angel-admin-request-lock',locked);
   d.querySelectorAll('[data-days]').forEach(b=>b.addEventListener('click',()=>{
    const next=Number(b.dataset.days);if(![1,7,30].includes(next))return;
-   days=next;
-   d.querySelectorAll('[data-days]').forEach(x=>{
-     x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',x===b?'true':'false');
-   });
+   days=next;selectRange('rolling',b);
    if(accessKey)fetchReport();
  }));
+ d.querySelectorAll('[data-calendar]').forEach(b=>b.addEventListener('click',()=>{
+   if(b.dataset.calendar==='custom'){ $('report-from').focus();return }
+   selectRange(b.dataset.calendar,b);fetchReport();
+ }));
+ $('report-apply').addEventListener('click',()=>{
+   const a=$('report-from').value,b=$('report-to').value;
+   if(!a||!b||a>b||b>dayAt()||Date.parse(b)-Date.parse(a)>30*86400000){$('report-range-label').textContent='请选择有效日期，最多31天，不能晚于今天';return}
+   selectRange('custom',d.querySelector('[data-calendar="custom"]'));fetchReport();
+ });
+ $('report-tz').addEventListener('change',()=>{
+   if(!Object.hasOwn(zones,$('report-tz').value))return;
+   zone=$('report-tz').value;try{w.localStorage.setItem('angel_report_timezone_v59',zone)}catch(_e){}
+   timezoneUi();if(mode==='today'||mode==='yesterday')$('report-from').value=$('report-to').value=dayAt(mode==='today'?0:-1);
+   fetchReport();
+ });
  $('exclude-tests').addEventListener('change',event=>{
    if(loading){event.target.checked=excludeTest;return}
    excludeTest=event.target.checked;
@@ -366,6 +408,12 @@ function init(){
  $('refresh').addEventListener('click',fetchReport);
  $('lock').addEventListener('click',locked);
  $('export').addEventListener('click',exportCsv);
+ $('daily-export')?.addEventListener('click',()=>{
+   if(!report||$('export').disabled)return;
+   const rows=[['日期','统计时区','访问次数','WS跳转次数','跳转次数比率','授权登记成功事件'],...report.daily.map(x=>[x.day,zones[report.timezone]?.name||report.timezone,x.views,x.redirects,pct(x.redirects,x.views),x.registrations??''])];
+   const u=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(csvField).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+   const a=d.createElement('a');a.href=u;a.download='AngelResearch_daily_'+(report.from||report.start.slice(0,10))+'_'+report.timezone+'.csv';d.body.appendChild(a);a.click();a.remove();w.setTimeout(()=>URL.revokeObjectURL(u),1500);
+ });
  $('search').addEventListener('input',event=>{filter=event.target.value.trim().toLowerCase();renderTable();renderCostRank()});
 }
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init,{once:true});else init();
