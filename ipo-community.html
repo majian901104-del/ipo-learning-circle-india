@@ -97,7 +97,7 @@
 <label for="reg-age">Age range</label><select id="reg-age" name="age_range" required><option value="">Select age range</option><option>18–24</option><option>25–34</option><option>35–44</option><option>45–54</option><option>55+</option></select>
 <label for="reg-phone">WhatsApp number</label><div class="reg-phone"><span>+91</span><input id="reg-phone" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" required pattern="[6-9][0-9]{9}" minlength="10" maxlength="10" placeholder="10-digit mobile number"></div>
 <label class="reg-check"><input type="checkbox" name="consent" value="yes" required><span>I agree to the <a href="privacy.html">Privacy Notice</a> and the use of my details for my community invitation.</span></label>
-<label class="reg-check"><input type="checkbox" name="metadata_consent" value="yes"><span>Optional: allow device brand/model, browser and approximate IP region/city to be linked to my registration for service analysis. Declining does not affect registration.</span></label>
+<p class="reg-note"><small>We verify your country from your network connection to determine registration eligibility. Optional device and location details are not linked to your contact record without your permission. <a href="privacy.html">Privacy Notice</a>.</small></p>
 <div class="reg-trap" aria-hidden="true"><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>
 </div><button class="join-button" type="submit" id="reg-submit" style="display:none" disabled>JOIN WHATSAPP GROUP →</button>
 <p id="reg-status" role="status" aria-live="polite">Connecting securely…</p>
