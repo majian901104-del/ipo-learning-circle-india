@@ -135,4 +135,4 @@ test('V7.3 lead table includes device, OS and region filters',()=>{
  for(const label of ['媒介','设备','系统','国家','地区代码','设备资料授权'])assert.ok(html.includes('<th>'+label+'</th>'));
 });
 
-test('V5.3 network monitor has authenticated UI controls',()=>{for(const id of ['net-metrics','net-operators','net-rule-form','net-rules','net-audit'])assert.ok(html.includes('id="'+id+'"'));assert.ok(html.includes('src="network-admin-v53.js"'));const m=mock();m.navButtons[7].click();assert.equal(m.panels.filter(p=>!p.hidden).length,1);assert.equal(m.w.location.hash,'#network')});
+test('V5.3 network monitor has authenticated UI controls',()=>{for(const id of ['net-metrics','net-operators','net-rule-form','net-rules','net-audit'])assert.ok(html.includes('id="'+id+'"'));assert.ok(/src="network-admin-v53\.js(?:\?v=[a-z0-9-]+)?"/i.test(html));const m=mock();m.navButtons[7].click();assert.equal(m.panels.filter(p=>!p.hidden).length,1);assert.equal(m.w.location.hash,'#network')});
