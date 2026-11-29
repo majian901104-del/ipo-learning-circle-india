@@ -199,9 +199,9 @@
   const q=params();form.action=base+'/join?'+q;fallback.href=form.action;
   button.disabled=true;regionDenied=false;groupUnavailable=false;token.value='';fields.style.display='none';button.style.display='none';fallback.parentElement.style.display='none';status.textContent='Checking registration availability…';
   pending=timedFetch(base+'/join-token?'+q,{credentials:'omit',cache:'no-store',mode:'cors'},8000).then(async r=>{
-   const data=await r.json();if(!r.ok||!data.ok||!data.token){regionDenied=data.error==='region';groupUnavailable=data.error==='group_unavailable';throw Error(data.error||'unavailable')}
+   const data=await r.json();if(!r.ok||!data.ok||!data.token){regionDenied=['region','network','network_unverified'].includes(data.error);groupUnavailable=data.error==='group_unavailable';throw Error(data.error||'unavailable')}
    token.value=data.token;issued=Date.now();fields.style.display='';button.style.display='';fallback.parentElement.style.display='';button.disabled=false;button.textContent='JOIN WHATSAPP GROUP →';status.textContent='';if(!issuedView){issuedView=true;metaTrack('ViewContent')}return true;
-  }).catch(()=>{status.textContent=regionDenied?'Registration is available in India only. If you are in India, turn off your VPN and retry.':groupUnavailable?'The community invitation is temporarily unavailable. Please retry later.':'Connection unavailable. Retry or open the separate registration page below.';button.disabled=regionDenied;button.style.display=regionDenied?'none':'';button.textContent='RETRY CONNECTION →';return false}).finally(()=>{pending=null});
+  }).catch(()=>{status.textContent=regionDenied?'Registration requires a supported local Indian network. Disconnect VPN or proxy and reload to retry.':groupUnavailable?'The community invitation is temporarily unavailable. Please retry later.':'Connection unavailable. Retry or open the separate registration page below.';button.disabled=regionDenied;button.style.display=regionDenied?'none':'';button.textContent='RETRY CONNECTION →';return false}).finally(()=>{pending=null});
   return pending;
  }
  button.addEventListener('click',e=>{if(!token.value||regionDenied){e.preventDefault();prepare()}});
@@ -219,7 +219,7 @@
       try{const hints=await Promise.race([navigator.userAgentData?.getHighEntropyValues(['model']),new Promise(resolve=>setTimeout(()=>resolve(null),800))]);if(hints?.model)body.set('device_model',hints.model.slice(0,100))}catch(_e){}
     }else{body.delete('metadata_consent')}
     const response=await timedFetch(form.action,{method:'POST',headers:{Accept:'application/json'},body,credentials:'omit',mode:'cors',cache:'no-store'},12000);
-    if(response.status===403){const denied=await response.json().catch(()=>null);if(denied?.error==='region'){submitted=false;regionDenied=true;token.value='';fields.style.display='none';button.style.display='none';fallback.parentElement.style.display='none';status.textContent='Registration is available in India only.';return}}
+    if(response.status===403){const denied=await response.json().catch(()=>null);if(['region','network','network_unverified'].includes(denied?.error)){submitted=false;regionDenied=true;token.value='';fields.style.display='none';button.style.display='none';fallback.parentElement.style.display='none';status.textContent='Registration requires a supported local Indian network. Disconnect VPN or proxy and reload to retry.';return}}
     if(!response.ok)throw Error('registration');
     const data=await response.json();
     if(!data.ok||typeof data.destination!=='string')throw Error('confirmation');
