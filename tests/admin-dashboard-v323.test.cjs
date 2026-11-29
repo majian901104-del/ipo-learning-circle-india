@@ -12,7 +12,7 @@ const html=fs.readFileSync(path.join(root,'analytics-dashboard.html'),'utf8');
 const js=fs.readFileSync(path.join(root,'analytics-dashboard.js'),'utf8');
 const nav=fs.readFileSync(path.join(root,'analytics-dashboard-v323.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'analytics-dashboard-v323.css'),'utf8');
-const pages=['overview','traffic','india','devices','promoters','links','settings'];
+const pages=['overview','traffic','india','devices','promoters','links','leads','network','settings'];
 test('V3.2.3 retains every operational V3.2.2 analytics control',()=>{
   const used=[...js.matchAll(/\$\('([^']+)'\)/g)].map(m=>m[1]);
   for(const id of new Set(used)){
@@ -32,13 +32,13 @@ test('V3.2.3 sidebar modules match six exclusive report panels',()=>{
     assert.ok(html.includes('data-admin-panel="'+page+'"'));
     assert.ok(nav.includes(page+':{label:'));
   }
-  assert.equal([...html.matchAll(/class="admin-view-panel"/g)].length,8);
+  assert.equal([...html.matchAll(/class="admin-view-panel"/g)].length,9);
   assert.ok(html.includes('data-admin-panel="overview"'));
   for(const page of pages.slice(1)){
     assert.match(html,new RegExp('id="panel-'+page+'"[^>]* hidden'));
   }
   assert.match(html,/src="analytics-dashboard\.js\?v=[a-z0-9-]+"/i);
-  assert.ok(html.includes('src="analytics-dashboard-v323.js?v=20261014-v33"'));
+  assert.ok(html.includes('src="analytics-dashboard-v323.js?v=20261129-v53"'));
 });
 test('V3.2.3 mobile shows campaign cards rather than wide scrolling table',()=>{
   assert.match(css,/@media\(max-width:800px\)/);
@@ -134,3 +134,5 @@ test('V7.3 lead table includes device, OS and region filters',()=>{
  for(const id of ['leads-device','leads-os','leads-country'])assert.ok(html.includes('id="'+id+'"'));
  for(const label of ['媒介','设备','系统','国家','地区代码','设备资料授权'])assert.ok(html.includes('<th>'+label+'</th>'));
 });
+
+test('V5.3 network monitor has authenticated UI controls',()=>{for(const id of ['net-metrics','net-operators','net-rule-form','net-rules','net-audit'])assert.ok(html.includes('id="'+id+'"'));assert.ok(html.includes('src="network-admin-v53.js"'));const m=mock();m.navButtons[7].click();assert.equal(m.panels.filter(p=>!p.hidden).length,1);assert.equal(m.w.location.hash,'#network')});
