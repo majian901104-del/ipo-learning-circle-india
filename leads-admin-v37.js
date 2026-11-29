@@ -33,7 +33,7 @@ function grouped(){
  return [...groups.values()].map(items=>{
   items.sort((a,b)=>Number(a.created_at)-Number(b.created_at)||Number(a.id)-Number(b.id));
   const first=items[0],last=items[items.length-1];
-  return {...first,last_registered_at:last.created_at,registration_count:items.length,record_ids:items.map(x=>x.id)};
+  return {...first,country_code:last.country_code,device_type:last.device_type,operating_system:last.operating_system,region_code:last.region_code,city_name:last.city_name,device_brand:last.device_brand,device_model:last.device_model,browser_name:last.browser_name,metadata_opt_in:last.metadata_opt_in,last_registered_at:last.created_at,registration_count:items.length,record_ids:items.map(x=>x.id)};
  }).sort((a,b)=>Number(b.last_registered_at)-Number(a.last_registered_at)||Number(b.id)-Number(a.id));
 }
 function filtered(){
@@ -44,6 +44,7 @@ function filtered(){
 }
 const deviceLabel=x=>({mobile:'手机',desktop:'电脑',tablet:'平板',unknown:'未知'}[x]||'未知');
 const osLabel=x=>({ios:'iOS',android:'Android',windows:'Windows',macos:'macOS',linux:'Linux',chromeos:'ChromeOS',unknown:'未知'}[x]||'未知');
+const metadataLabel=(lead,value)=>value&&value!=='unknown'?value:lead.metadata_opt_in===1?'无法识别':'未授权／未采集';
 function show(){
  const body=$('leads-body');body.textContent='';
  const shown=filtered();
@@ -52,7 +53,7 @@ function show(){
   const time=Number(lead.created_at);
   rowCell(tr,Number.isFinite(time)?new Date(time*1000).toISOString().replace('T',' ').slice(0,16):'—');
   rowCell(tr,new Date(Number(lead.last_registered_at)*1000).toISOString().replace('T',' ').slice(0,16));rowCell(tr,lead.registration_count);rowCell(tr,lead.full_name);rowCell(tr,lead.age_range||'未记录');rowCell(tr,lead.whatsapp_number);rowCell(tr,lead.source);
-  rowCell(tr,lead.campaign);rowCell(tr,lead.medium||'未知');rowCell(tr,deviceLabel(lead.device_type));rowCell(tr,osLabel(lead.operating_system));rowCell(tr,lead.country_code||'未知');rowCell(tr,lead.region_code||'未知');rowCell(tr,lead.metadata_opt_in===1?'已授权':'未记录 / 未授权');rowCell(tr,lead.updates_opt_in?'已单独同意':'未同意');
+  rowCell(tr,lead.campaign);rowCell(tr,lead.medium||'未知');rowCell(tr,metadataLabel(lead,lead.device_type&&lead.device_type!=='unknown'?deviceLabel(lead.device_type):null));rowCell(tr,metadataLabel(lead,lead.operating_system&&lead.operating_system!=='unknown'?osLabel(lead.operating_system):null));rowCell(tr,metadataLabel(lead,lead.device_brand));rowCell(tr,metadataLabel(lead,lead.device_model));rowCell(tr,metadataLabel(lead,lead.browser_name));rowCell(tr,lead.country_code||'未记录');rowCell(tr,metadataLabel(lead,lead.region_code));rowCell(tr,metadataLabel(lead,lead.city_name));rowCell(tr,lead.metadata_opt_in===1?'已授权':'未记录 / 未授权');rowCell(tr,lead.updates_opt_in?'已单独同意':'未同意');
   const td=rowCell(tr,'');const del=d.createElement('button');del.type='button';del.textContent=lead.registration_count>1?'删除首条记录':'删除';
   del.className='action outline';del.style.minHeight='32px';del.style.padding='4px 10px';
   del.addEventListener('click',()=>remove(lead));td.appendChild(del);body.appendChild(tr)
@@ -97,8 +98,8 @@ const csvCell=s=>{
 function exportCurrent(){
  if(!filtered().length||!token)return;
  if(!w.confirm('此 CSV 包含姓名和手机号码。请仅保存到授权设备，并妥善删除不再需要的副本。确认导出？'))return;
- const rows=[['首次登记 (UTC)','最后登记 (UTC)','登记次数','姓名','年龄范围','WhatsApp','来源','活动','媒介','设备','系统','国家','地区','设备资料授权','同意研究更新'],
- ...filtered().map(x=>[new Date(x.created_at*1000).toISOString(),new Date(x.last_registered_at*1000).toISOString(),x.registration_count,x.full_name,x.age_range||'',x.whatsapp_number,x.source,x.campaign,x.medium||'',deviceLabel(x.device_type),osLabel(x.operating_system),x.country_code||'',x.region_code||'',x.metadata_opt_in===1?'Yes':'No / unknown',x.updates_opt_in?'Yes':'No'])];
+ const rows=[['首次登记 (UTC)','最后登记 (UTC)','登记次数','姓名','年龄范围','WhatsApp','来源','活动','媒介','设备','系统','手机品牌','手机型号','浏览器','国家','地区','城市','设备资料授权','同意研究更新'],
+ ...filtered().map(x=>[new Date(x.created_at*1000).toISOString(),new Date(x.last_registered_at*1000).toISOString(),x.registration_count,x.full_name,x.age_range||'',x.whatsapp_number,x.source,x.campaign,x.medium||'',metadataLabel(x,x.device_type&&x.device_type!=='unknown'?deviceLabel(x.device_type):null),metadataLabel(x,x.operating_system&&x.operating_system!=='unknown'?osLabel(x.operating_system):null),metadataLabel(x,x.device_brand),metadataLabel(x,x.device_model),metadataLabel(x,x.browser_name),x.country_code||'',metadataLabel(x,x.region_code),metadataLabel(x,x.city_name),x.metadata_opt_in===1?'Yes':'No / unknown',x.updates_opt_in?'Yes':'No'])];
  const blob=new Blob(['\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
  const ref=w.URL.createObjectURL(blob);const a=d.createElement('a');a.href=ref;a.download='angel-community-leads.csv';a.style.display='none';d.body.appendChild(a);a.click();a.remove();
  w.setTimeout(()=>w.URL.revokeObjectURL(ref),1000);
