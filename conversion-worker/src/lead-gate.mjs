@@ -142,10 +142,11 @@ export async function handleLeadGate(request,env,record){
   return json({ok:true,token:await tokenNew(env)},200,origin);
  }
  if(url.pathname!=='/join'||env.JOIN_LEAD_FORM_ENABLED!=='true'||env.LINK_MODE_ENABLED==='true')return null;
+ if(request.cf?.country!=='IN')return json({ok:false,error:'region'},403,request.headers.get('Origin')||'');
  if(!['GET','POST'].includes(request.method))return new Response(null,{status:405,headers:{...HEADERS,Allow:'GET,POST'}});
  const meta=campaign(url);
  const stats=url.searchParams.get('stats')!=='0';meta.stats=stats;
- const stage=async kind=>{if(stats&&typeof record==='function')try{await record(env,request,kind,{...meta,path:'/join'})}catch(_e){}};
+ const stage=async (kind,dimensions={})=>{if(stats&&typeof record==='function')try{await record(env,request,kind,{...meta,path:'/join',...dimensions})}catch(_e){}};
  if(!await storage(env)){await stage('community_form_error');return render({unavailable:true})}
  let route;try{route=await invitationRoute(env)}catch(_e){}
  const destination=route?.destination;
@@ -183,7 +184,7 @@ export async function handleLeadGate(request,env,record){
  let result;try{
   const values=[nonce,name,phone,meta.source,meta.campaign,meta.medium,0,Math.floor(Date.now()/1000),age];
   if(await metadataReady(env)){
-   result=await env.LINK_DB.prepare('INSERT OR IGNORE INTO community_leads(request_nonce,full_name,whatsapp_number,source,campaign,medium,updates_opt_in,created_at,age_range,device_type,operating_system,country_code,region_code,metadata_opt_in) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...values,null,null,null,null,0).run();
+   result=await env.LINK_DB.prepare('INSERT OR IGNORE INTO community_leads(request_nonce,full_name,whatsapp_number,source,campaign,medium,updates_opt_in,created_at,age_range,device_type,operating_system,country_code,region_code,metadata_opt_in) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...values,null,null,'IN',null,0).run();
   }else{
    result=await env.LINK_DB.prepare('INSERT OR IGNORE INTO community_leads(request_nonce,full_name,whatsapp_number,source,campaign,medium,updates_opt_in,created_at,age_range) VALUES(?,?,?,?,?,?,?,?,?)').bind(...values).run();
   }
@@ -204,7 +205,7 @@ export async function handleLeadGate(request,env,record){
  const ua=request.headers.get('User-Agent')||'';
  const os=/iPhone|iPad|iPod/i.test(ua)?'ios':/Android/i.test(ua)?'android':/Windows/i.test(ua)?'windows':/CrOS/i.test(ua)?'chromeos':/Macintosh|Mac OS/i.test(ua)?'macos':/Linux/i.test(ua)?'linux':'unknown';
  const device=/iPad|Tablet|Android(?!.*Mobile)/i.test(ua)?'tablet':/iPhone|iPod|Mobile/i.test(ua)?'mobile':os==='unknown'?'unknown':'desktop';
- await stage('community_form_success');
+ await stage('community_form_success',{device,os});
  if(stats&&typeof record==='function')try{await record(env,request,'join_click',{path:'/join',source:meta.source,campaign:meta.campaign,medium:meta.medium,device,os})}catch(_e){}
  return finish();
 }
