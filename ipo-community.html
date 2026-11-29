@@ -174,8 +174,10 @@
  document.getElementById('reg-privacy-accept').addEventListener('click',()=>resumeRegistration('yes'));
  document.getElementById('reg-privacy-decline').addEventListener('click',()=>resumeRegistration('no'));
  privacyDialog.addEventListener('cancel',()=>{metadataChoice.value='no';privacyChosen=false;});
- const metaKey='angelresearch_meta_measurement_v1',pixelId='1007713359075189';
- function metaAllowed(){try{return localStorage.getItem(metaKey)==='granted'&&navigator.globalPrivacyControl!==true&&navigator.doNotTrack!=='1'&&window.doNotTrack!=='1'}catch(e){return false}}
+ const metaKey='angelresearch_meta_measurement_v1';
+ const pixelRoute=new URLSearchParams(location.search).get('px');
+ const pixelId=pixelRoute==='b'?'1211060431597571':pixelRoute===null||pixelRoute==='a'?'1007713359075189':null;
+ function metaAllowed(){try{return !!pixelId&&localStorage.getItem(metaKey)==='granted'&&navigator.globalPrivacyControl!==true&&navigator.doNotTrack!=='1'&&window.doNotTrack!=='1'}catch(e){return false}}
  let pixelReady=false,issuedView=false;
  function startPixel(){
   if(!metaAllowed())return false;
