@@ -87,9 +87,12 @@ export default {
   if(leadAdminResponse)return leadAdminResponse;
   // Server-side admission gate only for WhatsApp registration (GET and POST).
   // Run before any contact collection. No impact on administrator dashboard.
-  if(url.pathname==='/join'&&env.JOIN_INDIA_ONLY_ENABLED==='true'&&request.cf?.country!=='IN'){
-    return reply('This community invitation is available to visitors in India only. If you are in India, disable your VPN and try again.',403,
-      {'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store,private','X-Robots-Tag':'noindex,nofollow'});
+  if(url.pathname==='/join'&&request.cf?.country!=='IN'){
+    const headers={...cors(origin),'Cache-Control':'no-store,private','X-Robots-Tag':'noindex,nofollow'};
+    if(request.headers.get('Accept')==='application/json'&&ALLOW_ORIGINS.has(origin))
+      return reply(JSON.stringify({ok:false,error:'region'}),403,{...headers,'Content-Type':'application/json; charset=utf-8'});
+    return reply('Community registration is available in India only. If you are in India, disable your VPN and try again.',403,
+      {...headers,'Content-Type':'text/plain; charset=utf-8'});
   }
   const leadGateResponse=await handleLeadGate(request,env,record);
   if(leadGateResponse)return leadGateResponse;
@@ -108,7 +111,7 @@ export default {
         }
       }
     }
-    return reply(JSON.stringify({version:'4.4',checkedAt:new Date().toISOString(),checkDurationMs:Date.now()-started,databaseCheck,registrationCheck,primaryCheck,status:'ok',aggregate:!!env.ANALYTICS,linkDatabaseConnected:!!env.LINK_DB,routeMode:env.LINK_MODE_ENABLED==='true'?'protected':env.LINK_DYNAMIC_TARGET_ENABLED==='true'?'dynamic_primary':'legacy',leadFormEnabled:env.JOIN_LEAD_FORM_ENABLED==='true',ipDedupEnabled:dedupEnabled(env),ipDedupWindowHours:dedupHours(env),ipDedupReady:dedupReady(env),ipDedupScope:'statistics_only',inviteIndiaOnly:env.JOIN_INDIA_ONLY_ENABLED==='true',socialSourcePolicy:env.JOIN_SOURCE_POLICY||'observe'}),
+    return reply(JSON.stringify({version:'4.5',checkedAt:new Date().toISOString(),checkDurationMs:Date.now()-started,databaseCheck,registrationCheck,primaryCheck,status:'ok',aggregate:!!env.ANALYTICS,linkDatabaseConnected:!!env.LINK_DB,routeMode:env.LINK_MODE_ENABLED==='true'?'protected':env.LINK_DYNAMIC_TARGET_ENABLED==='true'?'dynamic_primary':'legacy',leadFormEnabled:env.JOIN_LEAD_FORM_ENABLED==='true',ipDedupEnabled:dedupEnabled(env),ipDedupWindowHours:dedupHours(env),ipDedupReady:dedupReady(env),ipDedupScope:'statistics_only',inviteIndiaOnly:true,socialSourcePolicy:env.JOIN_SOURCE_POLICY||'observe'}),
       200,{'Content-Type':'application/json',...cors(origin)});
   }
   if(url.pathname==='/collect'){
