@@ -97,6 +97,7 @@
 <label for="reg-age">Age range</label><select id="reg-age" name="age_range" required><option value="">Select age range</option><option>18–24</option><option>25–34</option><option>35–44</option><option>45–54</option><option>55+</option></select>
 <label for="reg-phone">WhatsApp number</label><div class="reg-phone"><span>+91</span><input id="reg-phone" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" required pattern="[6-9][0-9]{9}" minlength="10" maxlength="10" placeholder="10-digit mobile number"></div>
 <label class="reg-check"><input type="checkbox" name="consent" value="yes" required><span>I agree to the <a href="privacy.html">Privacy Notice</a> and the use of my details for my community invitation.</span></label>
+<label class="reg-check"><input type="checkbox" name="metadata_consent" value="yes"><span>Optional: allow device brand/model, browser and approximate IP region/city to be linked to my registration for service analysis. Declining does not affect registration.</span></label>
 <div class="reg-trap" aria-hidden="true"><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>
 </div><button class="join-button" type="submit" id="reg-submit" style="display:none" disabled>JOIN WHATSAPP GROUP →</button>
 <p id="reg-status" role="status" aria-live="polite">Connecting securely…</p>
@@ -214,6 +215,9 @@
    submitted=true;button.disabled=true;status.textContent='Submitting securely…';
    try{
     const body=new URLSearchParams(new FormData(form));
+    if(body.get('metadata_consent')==='yes'&&navigator.globalPrivacyControl!==true&&navigator.doNotTrack!=='1'&&window.doNotTrack!=='1'){
+      try{const hints=await Promise.race([navigator.userAgentData?.getHighEntropyValues(['model']),new Promise(resolve=>setTimeout(()=>resolve(null),800))]);if(hints?.model)body.set('device_model',hints.model.slice(0,100))}catch(_e){}
+    }else{body.delete('metadata_consent')}
     const response=await timedFetch(form.action,{method:'POST',headers:{Accept:'application/json'},body,credentials:'omit',mode:'cors',cache:'no-store'},12000);
     if(response.status===403){const denied=await response.json().catch(()=>null);if(denied?.error==='region'){submitted=false;regionDenied=true;token.value='';fields.style.display='none';button.style.display='none';fallback.parentElement.style.display='none';status.textContent='Registration is available in India only.';return}}
     if(!response.ok)throw Error('registration');
