@@ -31,9 +31,23 @@ function safePath(s){
 function noAnalytics(req){
   return req.headers.get('DNT')==='1'||req.headers.get('Sec-GPC')==='1';
 }
+// Android without a reliable form-factor marker is unknown, not a tablet.
+function coarseDevice(request,fields){
+  const ua=request.headers.get('User-Agent')||'';
+  const hint=request.headers.get('Sec-CH-UA-Mobile');
+  const android=/Android/i.test(ua)||fields.os==='android';
+  if(android){
+    const tablet=/\b(?:Tablet|SM-T[0-9A-Z]+|SM-X[0-9A-Z]+|Pixel Tablet)\b/i.test(ua);
+    const mobile=hint==='?1'||/\bMobile\b|\bFBAN\/FB4A\b/i.test(ua)&&/\bMobile\b/i.test(ua);
+    return {device:mobile?'mobile':tablet?'tablet':'unknown',os:'android'};
+  }
+  return {device:['mobile','tablet','desktop'].includes(fields.device)?fields.device:'unknown',
+    os:['android','ios','windows','macos','linux','chromeos','other'].includes(fields.os)?fields.os:'unknown'};
+}
 async function record(env,request,kind,fields){
   if(!env.ANALYTICS||noAnalytics(request))return false;
   if((kind==='page_view'||kind==='join_click')&&!await shouldCountIp(request,env,kind))return false;
+  const hardware=coarseDevice(request,fields);
   try{
     // The event timestamp is managed by Analytics Engine.
     // Only aggregated, non-identifying dimensions are retained.
@@ -45,8 +59,8 @@ async function record(env,request,kind,fields){
         scalar(fields.source,32),
         scalar(fields.medium,32),
         scalar(request.cf?.country||'unknown',3),
-        scalar(fields.device||'unknown',12),
-        scalar(fields.os||'unknown',14),
+        scalar(hardware.device,12),
+        scalar(hardware.os,14),
         scalar(fields.model||'unknown',36),
         scalar(request.cf?.regionCode||'unknown',12)
       ],
@@ -111,7 +125,7 @@ export default {
         }
       }
     }
-    return reply(JSON.stringify({version:'4.6',checkedAt:new Date().toISOString(),checkDurationMs:Date.now()-started,databaseCheck,registrationCheck,primaryCheck,status:'ok',aggregate:!!env.ANALYTICS,linkDatabaseConnected:!!env.LINK_DB,routeMode:env.LINK_MODE_ENABLED==='true'?'protected':env.LINK_DYNAMIC_TARGET_ENABLED==='true'?'dynamic_primary':'legacy',leadFormEnabled:env.JOIN_LEAD_FORM_ENABLED==='true',ipDedupEnabled:dedupEnabled(env),ipDedupWindowHours:dedupHours(env),ipDedupReady:dedupReady(env),ipDedupScope:'statistics_only',inviteIndiaOnly:true,socialSourcePolicy:env.JOIN_SOURCE_POLICY||'observe'}),
+    return reply(JSON.stringify({version:'4.7',checkedAt:new Date().toISOString(),checkDurationMs:Date.now()-started,databaseCheck,registrationCheck,primaryCheck,status:'ok',aggregate:!!env.ANALYTICS,linkDatabaseConnected:!!env.LINK_DB,routeMode:env.LINK_MODE_ENABLED==='true'?'protected':env.LINK_DYNAMIC_TARGET_ENABLED==='true'?'dynamic_primary':'legacy',leadFormEnabled:env.JOIN_LEAD_FORM_ENABLED==='true',ipDedupEnabled:dedupEnabled(env),ipDedupWindowHours:dedupHours(env),ipDedupReady:dedupReady(env),ipDedupScope:'statistics_only',inviteIndiaOnly:true,socialSourcePolicy:env.JOIN_SOURCE_POLICY||'observe'}),
       200,{'Content-Type':'application/json',...cors(origin)});
   }
   if(url.pathname==='/collect'){
