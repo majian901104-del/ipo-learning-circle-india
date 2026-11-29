@@ -1,6 +1,6 @@
 import {verifyAdminSession} from './admin-session.mjs';
 const origins=new Set(['https://angelresearchindia.com','https://www.angelresearchindia.com','https://majian901104-del.github.io']);
-const base=[55836,24560,45609,38266,55410,9829,24309,18209,133982,17488,134674,24186];
+export const approvedAccessAsns=new Set([55836,24560,45609,38266,55410,9829,24309,18209,133982,17488,134674,24186,45271,45916,18196,23860,45775,55577,133301,134337,134858,135872,136286,138245,138748,138759,141532]);
 const validAsn=n=>Number.isSafeInteger(n)&&n>0&&n<=4294967295;
 let ready;
 async function schema(db){
@@ -45,7 +45,7 @@ export async function handleNetworkAdmin(req,env){
  const operators=(await db.prepare("SELECT asn,org,outcome,SUM(n) AS n FROM network_counts_v53 WHERE day>=? GROUP BY asn,org,outcome ORDER BY n DESC LIMIT 200").bind(start).all()).results;
  const rules=(await db.prepare('SELECT asn,decision,note,updated FROM network_rules_v53 ORDER BY asn').all()).results;
  const audit=(await db.prepare('SELECT asn,action,note,at FROM network_audit_v53 ORDER BY id DESC LIMIT 30').all()).results;
- return json({ok:true,totals,operators,rules,audit,defaults:base,unit:'admission_checks',timezone:'UTC'});
+ return json({ok:true,totals,operators,rules,audit,defaults:[...approvedAccessAsns],unit:'admission_checks',timezone:'UTC'});
  }
  if(req.method!=='POST')return json({ok:false,error:'method'},405);
  const raw=await req.text();if(raw.length>1500)return json({ok:false,error:'too_large'},400);
