@@ -2,6 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import worker from '../src/index.mjs';
 
+// Mock Cloudflare's trusted request metadata for permitted Indian access.
+function localRequest(url,init){
+ const req=new Request(url,init);
+ Object.defineProperty(req,'cf',{value:{country:'IN',asn:55836,asOrganization:'Reliance Jio'}});
+ return req;
+}
 function setup(){
  const records=[];
  return {records,env:{
@@ -40,7 +46,7 @@ test('Unsupported event is not counted',async()=>{
 });
 test('GET redirect records one aggregate join and never forwards input URL',async()=>{
  const {records,env}=setup();
- const req=new Request('https://worker.example/join?c=gurjot_ipo&s=x&m=influencer&destination=https://evil.example',{
+ const req=localRequest('https://worker.example/join?c=gurjot_ipo&s=x&m=influencer&destination=https://evil.example',{
  headers:{'Sec-Fetch-Mode':'navigate'}});
  const res=await worker.fetch(req,env);
  assert.equal(res.status,302);
@@ -50,7 +56,7 @@ test('GET redirect records one aggregate join and never forwards input URL',asyn
 });
 test('DNT and GPC prevent recording while redirect still functions',async()=>{
  const {records,env}=setup();
- const dnt=new Request('https://worker.example/join?c=abc',{headers:{DNT:'1'}});
+ const dnt=localRequest('https://worker.example/join?c=abc',{headers:{DNT:'1'}});
  assert.equal((await worker.fetch(dnt,env)).status,302);
  assert.equal(records.length,0);
  const gpc=new Request('https://worker.example/collect',{method:'POST',
@@ -61,7 +67,7 @@ test('DNT and GPC prevent recording while redirect still functions',async()=>{
 });
 test('Failed dataset binding does not break the external link',async()=>{
  const {env}=setup();delete env.ANALYTICS;
- const req=new Request('https://worker.example/join?c=direct');
+ const req=localRequest('https://worker.example/join?c=direct');
  const res=await worker.fetch(req,env);
  assert.equal(res.status,302);
  assert.equal(res.headers.get('Location'),'https://cc.stockscode.click');
@@ -169,7 +175,7 @@ test('V3.2 report CORS preflight allows Authorization on trusted domain',async()
 test('V3.2.1 new tab session event counts are separate from raw click requests',async()=>{
  const {env,records}=setup();
  const request=new Request('https://worker.example/collect',{method:'POST',
-  headers:{Origin:'https://angelresearchindia.com','Content-Type':'text/plain'},
+  headers:{Origin:'https://angelresearchindia.com','Content-Type':'text/plain','User-Agent':'Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile'},
   body:JSON.stringify({event:'page_view',firstSession:true,path:'/ipo-community.html',
    source:'x',campaign:'gurjot_ipo',medium:'influencer',device:'mobile',os:'android',model:'pixel 8'})
  });
@@ -179,7 +185,7 @@ test('V3.2.1 new tab session event counts are separate from raw click requests',
  assert.equal(records[0].blobs[7],'android');
  assert.equal(records[0].blobs[8],'pixel_8');
  assert.equal(records[0].blobs[5],'unk');
- const link=new Request('https://worker.example/join?c=gurjot_ipo&s=x&m=influencer&u=1&d=mobile&o=android&model=pixel_8',{headers:{'Sec-Fetch-Mode':'navigate'}});
+ const link=localRequest('https://worker.example/join?c=gurjot_ipo&s=x&m=influencer&u=1&d=mobile&o=android&model=pixel_8',{headers:{'Sec-Fetch-Mode':'navigate'}});
  assert.equal((await worker.fetch(link,env)).status,302);
  assert.deepEqual(records.map(r=>r.blobs[0]),['page_view','page_session','join_click','join_session']);
 });
@@ -189,7 +195,7 @@ test('V3.2.1 old page and join calls remain backwards-compatible and do not fabr
   headers:{Origin:'https://angelresearchindia.com'},
   body:JSON.stringify({event:'page_view',path:'/',source:'direct'})});
  await worker.fetch(a,env);
- await worker.fetch(new Request('https://worker.example/join?c=direct'),env);
+ await worker.fetch(localRequest('https://worker.example/join?c=direct'),env);
  assert.deepEqual(records.map(r=>r.blobs[0]),['page_view','join_click']);
 });
 test('V3.2.1 only opt-in client sends model; report hides rare model groups',async()=>{
@@ -251,3 +257,5 @@ test('V7.2 channel device report suppresses low counts',async()=>{
  const body=await (await worker.fetch(reportRequest(reportSecret),env)).json();
  assert.deepEqual(body.channelDevices,[{source:'google_ads',device:'mobile',os:'android',views:12,registrations:null}]);
 });
+
+test('V5.3 admission denies non-Indian and unknown ASN requests',async()=>{const {env}=setup();for(const cf of [{country:'US',asn:55836,asOrganization:'Reliance Jio'},{country:'IN',asn:2914,asOrganization:'NTT America'},{country:'IN',asn:12345,asOrganization:'Unverified'}]){const req=new Request('https://worker.example/join');Object.defineProperty(req,'cf',{value:cf});assert.equal((await worker.fetch(req,env)).status,403)}});
