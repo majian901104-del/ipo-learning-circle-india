@@ -2,7 +2,7 @@
 'use strict';
 const $=id=>d.getElementById(id),base=w.AngelConversionConfig?.workerBase;
 let token='',epoch=0,busy=false;
-const outcomes={allow:'正常放行',network:'VPN／风险网络',region:'非印度 IP',network_unverified:'未验证运营商'};
+const outcomes={allow:'已验证放行',allow_observe:'观察放行',network:'VPN／风险网络',region:'非印度 IP',network_unverified:'验证失败／手动取消准入'};
 const actions={allow:'白名单',deny:'黑名单',remove:'取消准入',reset:'恢复默认'};
 function row(body,values){const tr=d.createElement('tr');for(const v of values){const td=d.createElement('td');td.textContent=String(v??'—');tr.append(td)}body.append(tr);return tr}
 function clear(){for(const id of ['net-metrics','net-operators','net-rules','net-audit','net-defaults'])$(id).textContent=''}
@@ -16,10 +16,10 @@ async function load(){
  if(!token||busy)return;const e=epoch;busy=true;status('正在读取…');
  try{const data=await api();if(e!==epoch)return;clear();
  const counts=Object.fromEntries(data.totals.map(x=>[x.outcome,Number(x.n)||0]));
- const all=Object.values(counts).reduce((a,b)=>a+b,0),blocked=all-(counts.allow||0);
+ const all=Object.values(counts).reduce((a,b)=>a+b,0),blocked=all-(counts.allow||0)-(counts.allow_observe||0);
  const values=[...Object.entries(outcomes).map(([k,label])=>[label,counts[k]||0]),['拦截率',all?(100*blocked/all).toFixed(1)+'%':'—']];
  for(const [name,value] of values){const box=d.createElement('div');box.className='metric';const l=d.createElement('span'),v=d.createElement('strong');l.textContent=name;v.textContent=String(value);box.append(l,v);$('net-metrics').append(box)}
- for(const x of data.operators){const tr=row($('net-operators'),[x.org,'AS'+x.asn,outcomes[x.outcome]||x.outcome,x.n]);const td=d.createElement('td');if(x.asn>0){const b=d.createElement('button');b.type='button';b.textContent='编辑规则';b.addEventListener('click',()=>{$('net-asn').value=x.asn;$('net-action').value=x.outcome==='network_unverified'?'allow':'deny';$('net-note').focus()});td.append(b)}tr.append(td)}
+ for(const x of data.operators){const tr=row($('net-operators'),[x.org,'AS'+x.asn,outcomes[x.outcome]||x.outcome,x.n]);const td=d.createElement('td');if(x.asn>0){const b=d.createElement('button');b.type='button';b.textContent='编辑规则';b.addEventListener('click',()=>{$('net-asn').value=x.asn;$('net-action').value=['network_unverified','allow_observe'].includes(x.outcome)?'allow':'deny';$('net-note').focus()});td.append(b)}tr.append(td)}
  for(const x of data.rules)row($('net-rules'),['AS'+x.asn,actions[x.decision]||x.decision,x.note,new Date(x.updated*1000).toLocaleString()]);
  for(const x of data.audit)row($('net-audit'),['AS'+x.asn,actions[x.action]||x.action,x.note,new Date(x.at*1000).toLocaleString()]);
  $('net-defaults').textContent='内置白名单：'+data.defaults.map(x=>'AS'+x).join('、');
