@@ -17,7 +17,7 @@
    var name=make('td');name.appendChild(make('strong',v.name));name.appendChild(make('small',v.segment+' · '+v.open+' to '+v.close));
    var source=make('td');source.appendChild(make('span',entry.label,'evidence-tier'));source.appendChild(make('small',entry.publisher));
    var data=make('td');data.appendChild(make('span','₹'+v.low+'–₹'+v.high));data.appendChild(make('small',v.lot?'Reported retail lot: '+v.lot:'Lot not recorded; verify original offer document'));
-   var check=make('td');check.appendChild(make('span','Editorially recorded '+m.verifiedDate));check.appendChild(make('small','Primary filing not attached to this record'));
+   var check=make('td');check.appendChild(make('span','Dataset review '+m.verifiedDate));check.appendChild(make('small','Individual terms may have older review dates; consult source and offer document'));
    var ref=make('td');ref.appendChild(link('Open source ↗',entry.url));
    [name,source,data,check,ref].forEach(function(td){tr.appendChild(td)});
    body.appendChild(tr);
