@@ -64,7 +64,7 @@ async function record(env,request,kind,fields){
         scalar(hardware.os,14),
         scalar(fields.model||'unknown',36),
         scalar(request.cf?.regionCode||'unknown',12),
-        ['a','b'].includes(fields.adAccount)?fields.adAccount:'unknown'
+        ['a','b','c'].includes(fields.adAccount)?fields.adAccount:'unknown'
       ],
       doubles:[1],
       indexes:['v31']
@@ -152,7 +152,7 @@ export default {
     }
     let hourlyCheck='unavailable';
     if(databaseCheck==='ok')try{await env.LINK_DB.prepare('SELECT slot FROM network_halfhour_v64 LIMIT 1').all();hourlyCheck='ok'}catch(_e){hourlyCheck='not_initialized'}
-    return reply(JSON.stringify({version:'6.9',capiAConfigured:!!env.META_CAPI_TOKEN_A,capiBConfigured:!!env.META_CAPI_TOKEN_B,capiAEnabled:env.META_CAPI_ALLOWED_A==='true',capiBEnabled:env.META_CAPI_ALLOWED_B==='true',hourlyCheck,analyticsQueryBound:!!env.ANALYTICS_SQL,checkedAt:new Date().toISOString(),checkDurationMs:Date.now()-started,databaseCheck,registrationCheck,primaryCheck,status:'ok',aggregate:!!env.ANALYTICS,linkDatabaseConnected:!!env.LINK_DB,routeMode:env.LINK_MODE_ENABLED==='true'?'protected':env.LINK_DYNAMIC_TARGET_ENABLED==='true'?'dynamic_primary':'legacy',leadFormEnabled:env.JOIN_LEAD_FORM_ENABLED==='true',ipDedupEnabled:dedupEnabled(env),ipDedupWindowHours:dedupHours(env),ipDedupReady:dedupReady(env),ipDedupScope:'statistics_only',inviteIndiaOnly:true,networkScreening:'india_risk_deny_unknown_observe',networkAdmin:true,socialSourcePolicy:env.JOIN_SOURCE_POLICY||'observe'}),
+    return reply(JSON.stringify({version:'7.1',capiAConfigured:!!env.META_CAPI_TOKEN_A,capiBConfigured:!!env.META_CAPI_TOKEN_B,capiCConfigured:!!env.META_CAPI_TOKEN_C,capiAEnabled:env.META_CAPI_ALLOWED_A==='true',capiBEnabled:env.META_CAPI_ALLOWED_B==='true',capiCEnabled:env.META_CAPI_ALLOWED_C==='true',hourlyCheck,analyticsQueryBound:!!env.ANALYTICS_SQL,checkedAt:new Date().toISOString(),checkDurationMs:Date.now()-started,databaseCheck,registrationCheck,primaryCheck,status:'ok',aggregate:!!env.ANALYTICS,linkDatabaseConnected:!!env.LINK_DB,routeMode:env.LINK_MODE_ENABLED==='true'?'protected':env.LINK_DYNAMIC_TARGET_ENABLED==='true'?'dynamic_primary':'legacy',leadFormEnabled:env.JOIN_LEAD_FORM_ENABLED==='true',ipDedupEnabled:dedupEnabled(env),ipDedupWindowHours:dedupHours(env),ipDedupReady:dedupReady(env),ipDedupScope:'statistics_only',inviteIndiaOnly:true,networkScreening:'india_risk_deny_unknown_observe',networkAdmin:true,socialSourcePolicy:env.JOIN_SOURCE_POLICY||'observe'}),
       200,{'Content-Type':'application/json',...cors(origin)});
   }
   if(url.pathname==='/collect'){
