@@ -1,5 +1,5 @@
 // V6.9. Never use CAPI to override visitor choices or Meta data-source restrictions.
-const pixels={a:'1007713359075189',b:'1211060431597571'};
+const pixels={a:'1007713359075189',b:'1211060431597571',c:'1660989562192497'};
 export function capiReady(env,account){
  return Object.hasOwn(pixels,account)&&env['META_CAPI_ALLOWED_'+account.toUpperCase()]==='true'&&typeof env['META_CAPI_TOKEN_'+account.toUpperCase()]==='string'&&env['META_CAPI_TOKEN_'+account.toUpperCase()].length>20;
 }
