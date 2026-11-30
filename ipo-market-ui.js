@@ -5,7 +5,7 @@ function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){retur
 function dayIST(){var fmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});var p=fmt.formatToParts(new Date()),z={};p.forEach(function(v){z[v.type]=v.value});return z.year+'-'+z.month+'-'+z.day}
 function dateFmt(v){return new Date(v+'T12:00:00Z').toLocaleDateString('en-GB',{day:'2-digit',month:'short',timeZone:'UTC'})}
 var m=w.AngelIPOData,E=w.AngelIPOEvidence;
-if(!m){return}
+if(!m||!Array.isArray(m.issues)||!m.sources){return}
 var today=dayIST();
 function stage(v){return today<v.open?'upcoming':today>v.close?'awaiting':'window'}
 function visible(v){return v.listed!==true&&!['listed','cancelled','withdrawn'].includes(v.status)&&(!v.listingDate||today<v.listingDate)&&(today<=v.close||(v.listingDate&&today<v.listingDate))}
@@ -61,5 +61,5 @@ function render(el){
    el.insertBefore(alert,el.firstChild);
  }
 }
-d.querySelectorAll('[data-ipo-board]').forEach(render);
+d.querySelectorAll('[data-ipo-board]').forEach(function(el){var backup=el.innerHTML;try{render(el)}catch(error){el.innerHTML=backup;var note=d.createElement('p');note.setAttribute('role','status');note.className='ipo-caution';note.textContent='Interactive IPO data could not load. The saved dated information remains available; verify current terms with official exchange notices.';el.insertBefore(note,el.firstChild);console.error('IPO board render failed',error)}});
 })(window,document);
