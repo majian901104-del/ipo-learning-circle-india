@@ -38,7 +38,7 @@ async function tokenNonce(token,env){
 }
 const campaign=url=>({source:safe(url.searchParams.get('s')||url.searchParams.get('utm_source'),32),
  campaign:safe(url.searchParams.get('c')||url.searchParams.get('utm_campaign'),48),
- medium:safe(url.searchParams.get('m')||url.searchParams.get('utm_medium'),32),adAccount:['a','b'].includes(url.searchParams.get('px'))?url.searchParams.get('px'):'unknown'});
+ medium:safe(url.searchParams.get('m')||url.searchParams.get('utm_medium'),32),adAccount:['a','b','c'].includes(url.searchParams.get('px'))?url.searchParams.get('px'):'unknown'});
 const validName=s=>{
  if(typeof s!=='string')return null;
  s=s.normalize('NFC').replace(/\s+/g,' ').trim();
