@@ -44,7 +44,7 @@
  const base='https://angel-research-conversion-v31.majian901104.workers.dev';
  let issued=0,pending=null,submitted=false,regionDenied=false,nativeRetry=false,groupUnavailable=false;
  const metaKey='angelresearch_meta_measurement_v1';
- const pixelRoute=new URLSearchParams(location.search).get('px');
+ const pixelRoute=new URLSearchParams(location.search).get('px')||'a';
  const pixelId=pixelRoute==='c'?'1660989562192497':pixelRoute==='b'?'1211060431597571':pixelRoute===null||pixelRoute==='a'?'1007713359075189':null;
  function metaAllowed(){try{return !!pixelId&&localStorage.getItem(metaKey)==='granted'&&navigator.globalPrivacyControl!==true&&navigator.doNotTrack!=='1'&&window.doNotTrack!=='1'}catch(e){return false}}
  let pixelReady=false,issuedView=false;
@@ -88,7 +88,7 @@
   }catch(_e){}
  }
  for(const name of ['reg-name','reg-age','reg-phone'])document.getElementById(name)?.addEventListener('input',()=>diagnose('community_form_start'));
- form.addEventListener('invalid',e=>{if(e.target!==opt)diagnose('community_client_invalid')},true);
+ form.addEventListener('invalid',e=>{if(e.target!==opt){diagnose('community_client_invalid');status.textContent='Please complete the highlighted required field before continuing.'}},true);
  function timedFetch(url,options,ms){if(typeof AbortController!=='function')return fetch(url,options);const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),ms);return fetch(url,{...options,signal:controller.signal}).finally(()=>clearTimeout(timer))}
  function prepare(){
   if(pending)return pending;
@@ -96,11 +96,11 @@
   button.disabled=true;regionDenied=false;groupUnavailable=false;token.value='';fields.style.display='none';button.style.display='none';fallback.parentElement.style.display='none';status.textContent='Checking registration availability…';
   pending=timedFetch(base+'/join-token?'+q,{credentials:'omit',cache:'no-store',mode:'cors'},8000).then(async r=>{
    const data=await r.json();if(!r.ok||!data.ok||!data.token){regionDenied=['region','network','network_unverified'].includes(data.error);groupUnavailable=data.error==='group_unavailable';throw Error(data.error||'unavailable')}
-   token.value=data.token;issued=Date.now();fields.style.display='';button.style.display='';fallback.parentElement.style.display='';button.disabled=false;button.textContent='JOIN WHATSAPP GROUP →';status.textContent='';if(!issuedView&&metaTrack('ViewContent'))issuedView=true;return true;
-  }).catch(()=>{if(!regionDenied)diagnose('community_prepare_failed',false);status.textContent=regionDenied?'Registration is available on eligible local Indian networks only. You can still explore our public research below.':groupUnavailable?'The community invitation is temporarily unavailable. Please retry later.':'Connection unavailable. Retry or open the separate registration page below.';button.disabled=regionDenied;button.style.display=regionDenied?'none':'';fallback.parentElement.style.display=regionDenied||groupUnavailable?'none':'';button.textContent='RETRY CONNECTION →';return false}).finally(()=>{pending=null});
+   token.value=data.token;issued=Date.now();fields.style.display='';button.style.display='';fallback.parentElement.style.display='';button.disabled=false;button.textContent='JOIN WHATSAPP GROUP →';status.textContent='';requestAnimationFrame(()=>{if(fields.getClientRects().length&&button.getClientRects().length)diagnose('community_form_visible')});if(!issuedView&&metaTrack('ViewContent'))issuedView=true;return true;
+  }).catch(()=>{if(!regionDenied)diagnose('community_prepare_failed',false);status.textContent=regionDenied?'Registration is available on eligible local Indian networks only. You can still explore our public research below.':groupUnavailable?'The community invitation is temporarily unavailable. Please retry later.':'Connection unavailable. Retry or open the separate registration page below.';button.disabled=regionDenied;button.style.display='';fallback.parentElement.style.display=regionDenied||groupUnavailable?'none':'';button.textContent=regionDenied?'REGISTRATION UNAVAILABLE':'RETRY CONNECTION →';return false}).finally(()=>{pending=null});
   return pending;
  }
- button.addEventListener('click',e=>{if(!token.value||regionDenied){e.preventDefault();prepare()}});
+ button.addEventListener('click',e=>{if(!token.value||regionDenied){e.preventDefault();prepare();return}diagnose('community_submit_click')});
  form.addEventListener('submit',async e=>{
   if(submitted||regionDenied){e.preventDefault();return}
   if(!token.value||Date.now()-issued>17*60*1000){e.preventDefault();if(await prepare()){if(typeof form.requestSubmit==='function')form.requestSubmit();else button.click()}return}
