@@ -186,7 +186,7 @@ export default {
       if(raw.length>512)return reply(null,413,cors(origin));
       body=JSON.parse(raw);
     }catch(_e){return reply(null,400,cors(origin))}
-    const diagnosticEvents=new Set(['community_form_start','community_client_invalid','community_prepare_failed','community_submit_failed','community_handoff_attempt','community_meta_opt_in','community_meta_not_opted_in']);
+    const diagnosticEvents=new Set(['community_form_visible','community_submit_click','community_form_start','community_client_invalid','community_prepare_failed','community_submit_failed','community_handoff_attempt','community_meta_opt_in','community_meta_not_opted_in']);
     if(body&&diagnosticEvents.has(body.event)&&body.path==='/ipo-community.html'){
       await record(env,request,body.event,{path:'/ipo-community.html',campaign:body.campaign,source:body.source,medium:body.medium,adAccount:body.adAccount});
       return reply(null,204,cors(origin));
