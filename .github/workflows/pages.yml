@@ -49,12 +49,13 @@ jobs:
           node --test conversion-worker/test/conversion.test.mjs
           node --test tests/admin-dashboard-v323.test.cjs
           node build-ga4.cjs
+          node scripts/v60-public-build.cjs
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
