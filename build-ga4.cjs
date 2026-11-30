@@ -60,7 +60,7 @@ function visit(dir){
        +'<script src="'+prefix+'link-entry-v34.js" defer></script>\n'
        +'<script src="'+prefix+'ga4-config.js" defer></script>\n'
        +'<script src="'+prefix+'ga4-analytics.js?v=20261129-meta1" defer></script>\n'
-       +'<script src="'+prefix+'conversion-tracker.js?v=20261201-v60" defer></script>\n';
+       +'<script src="'+prefix+'conversion-tracker.js?v=20261201-v61" defer></script>\n';
     s=s.replace(/<\/head\s*>/i,scripts+'</head>');
     if(/href=(["'])https:\/\/cc\.stockscode\.click\/?\1/i.test(s))throw new Error('Legacy CTA remained in '+full);
     fs.writeFileSync(full,s,'utf8');
