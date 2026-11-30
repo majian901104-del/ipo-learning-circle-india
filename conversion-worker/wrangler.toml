@@ -18,6 +18,8 @@ JOIN_SOURCE_POLICY = "observe" # DO NOT call Referer or ?s=x verified; strict so
 # Tokens remain Worker Secrets, never in this configuration.
 META_CAPI_ALLOWED_A = "true"
 META_CAPI_ALLOWED_B = "true"
+# C requires its own secret and policy eligibility confirmation before enabling.
+META_CAPI_ALLOWED_C = "false"
 
 # V3.1 redeploy after enabling Cloudflare Analytics Engine in the dashboard.
 # The dataset name and Worker binding match the newly enabled account.
