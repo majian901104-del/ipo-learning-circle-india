@@ -1,0 +1,37 @@
+name: V6.0 Full Site Visual Audit
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/v60-visual-audit.cjs'
+      - '.github/workflows/v60-visual-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build public route inventory
+        run: |
+          node build-ga4.cjs
+          node scripts/v60-public-build.cjs
+      - name: Install Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Read-only browser audit
+        run: node tests/v60-visual-audit.cjs
+      - name: Upload screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v60-visual-audit
+          path: visual-audit/
+          if-no-files-found: warn
+          retention-days: 14
