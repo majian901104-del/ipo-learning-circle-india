@@ -92,17 +92,17 @@
 <section class="inline-register" id="register" aria-labelledby="register-title">
 <h2 id="register-title">Join the free community</h2><p>Three short fields to request your WhatsApp invitation.</p>
 <form id="ipo-inline-form" method="post" action="https://angel-research-conversion-v31.majian901104.workers.dev/join" autocomplete="on">
-<input type="hidden" name="request_token" id="ipo-form-token"><input type="hidden" name="metadata_consent" id="reg-metadata-choice" value="no"><div id="reg-fields" style="display:none">
+<input type="hidden" name="request_token" id="ipo-form-token"><div id="reg-fields" style="display:none">
 <label for="reg-name">Full name</label><input id="reg-name" name="full_name" required minlength="2" maxlength="80" autocomplete="name" placeholder="Your full name">
 <label for="reg-age">Age range</label><select id="reg-age" name="age_range" required><option value="">Select age range</option><option>18–24</option><option>25–34</option><option>35–44</option><option>45–54</option><option>55+</option></select>
 <label for="reg-phone">WhatsApp number</label><div class="reg-phone"><span>+91</span><input id="reg-phone" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" required pattern="[6-9][0-9]{9}" minlength="10" maxlength="10" placeholder="10-digit mobile number"></div>
 <label class="reg-check"><input type="checkbox" name="consent" value="yes" required><span>I agree to the <a href="privacy.html">Privacy Notice</a> and the use of my details for my community invitation.</span></label>
-<p class="reg-note"><small>We verify your country from your network connection to determine registration eligibility. Optional device and location details are not linked to your contact record without your permission. <a href="privacy.html">Privacy Notice</a>.</small></p>
+<p class="reg-note"><small>We verify your country for registration eligibility. <a href="privacy.html">Privacy Notice</a> · <button type="button" id="reg-meta-settings" style="border:0;background:none;color:inherit;text-decoration:underline;padding:0;font:inherit;cursor:pointer">Optional advertising measurement</button></small></p><div id="reg-meta-inline" hidden><label class="reg-check"><input type="checkbox" id="reg-meta-opt"><span>Allow Meta Pixel to measure advertising performance (optional).</span></label></div>
 <div class="reg-trap" aria-hidden="true"><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>
 </div><button class="join-button" type="submit" id="reg-submit" style="display:none" disabled>JOIN WHATSAPP GROUP →</button>
 <p id="reg-status" role="status" aria-live="polite">Connecting securely…</p>
 </form>
-<dialog id="reg-privacy-dialog" aria-labelledby="reg-privacy-title" style="width:min(92vw,440px);border:1px solid #b9cdd7;border-radius:12px;padding:24px;color:#183443;background:#fff;box-sizing:border-box"><h2 id="reg-privacy-title" style="font:700 23px Arial;margin:0 0 12px">Privacy &amp; Data Preferences</h2><p>Choose which optional data you allow us to use. Your choices do not affect your community invitation.</p><label style="display:block;padding:10px 0"><input type="checkbox" id="reg-allow-device"> <strong>Device &amp; location information</strong></label><p style="margin-top:0">Allow device type, brand, model, operating system, browser and approximate IP-based region and city to be linked to your registration for community service analysis.</p><label style="display:block;padding:10px 0"><input type="checkbox" id="reg-allow-meta"> <strong>Facebook &amp; Instagram advertising measurement</strong></label><p style="margin-top:0">Allow optional Meta Pixel measurement of page visits, registration and WhatsApp link events for advertising performance. You can change your choice in Privacy settings.</p><p id="reg-privacy-signal" role="status"></p><p><a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy Notice</a></p><div style="display:grid;gap:10px"><button type="button" id="reg-privacy-accept" class="join-button">Save Preferences &amp; Continue</button><button type="button" id="reg-privacy-decline" class="join-button" style="background:#fff;color:#183443;border:1px solid #b9cdd7">Continue Without Optional Data</button></div></dialog><style>#reg-privacy-dialog::backdrop{background:#081d2b99}#reg-privacy-dialog p{font-size:14px;line-height:1.6}</style>
+
 <p class="reg-fallback" style="display:none"><a id="reg-fallback" href="https://angel-research-conversion-v31.majian901104.workers.dev/join">Open the separate registration page instead →</a></p>
 <small>Free education. No guaranteed allotment or returns. Basic service statistics are kept separately from contact records.</small>
 </section>
@@ -168,19 +168,6 @@
  const fields=document.getElementById('reg-fields');
  const base='https://angel-research-conversion-v31.majian901104.workers.dev';
  let issued=0,pending=null,submitted=false,regionDenied=false,nativeRetry=false,groupUnavailable=false;
- const privacyDialog=document.getElementById('reg-privacy-dialog'),metadataChoice=document.getElementById('reg-metadata-choice');
- let privacyChosen=false;
- const deviceChoice=document.getElementById('reg-allow-device'),metaChoice=document.getElementById('reg-allow-meta');
- const privacyBlocked=()=>navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1';
- function resumeRegistration(device,meta){
-  const blocked=privacyBlocked();metadataChoice.value=device&&!blocked?'yes':'no';
-  try{localStorage.setItem(metaKey,meta&&!blocked&&pixelId?'granted':'denied')}catch(_e){}
-  try{if(!metaAllowed()&&pixelReady&&window.fbq)window.fbq('consent','revoke');else if(metaAllowed()){if(pixelReady&&window.fbq)window.fbq('consent','grant');startPixel();if(token.value&&!issuedView&&metaTrack('ViewContent'))issuedView=true;}}catch(_e){}
-  privacyChosen=true;if(privacyDialog.open)privacyDialog.close();if(form.isConnected)form.requestSubmit();
- }
- document.getElementById('reg-privacy-accept').addEventListener('click',()=>resumeRegistration(deviceChoice.checked,metaChoice.checked));
- document.getElementById('reg-privacy-decline').addEventListener('click',()=>resumeRegistration(false,false));
- privacyDialog.addEventListener('cancel',()=>{metadataChoice.value='no';privacyChosen=false;});
  const metaKey='angelresearch_meta_measurement_v1';
  const pixelRoute=new URLSearchParams(location.search).get('px');
  const pixelId=pixelRoute==='b'?'1211060431597571':pixelRoute===null||pixelRoute==='a'?'1007713359075189':null;
@@ -198,6 +185,13 @@
  }
  function metaTrack(event){try{if(startPixel()){window.fbq('trackSingle',pixelId,event);return true}}catch(e){}return false}
  try{startPixel()}catch(_e){}
+ const opt=document.getElementById('reg-meta-opt'),prefs=document.getElementById('reg-meta-inline');
+ if(opt&&prefs){
+  opt.checked=metaAllowed();
+  opt.disabled=!pixelId||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1';
+  document.getElementById('reg-meta-settings').addEventListener('click',()=>{prefs.hidden=!prefs.hidden;if(!prefs.hidden)opt.focus()});
+  opt.addEventListener('change',()=>{try{localStorage.setItem(metaKey,opt.checked?'granted':'denied');if(metaAllowed()){if(pixelReady)window.fbq('consent','grant');startPixel();if(token.value&&!issuedView&&metaTrack('ViewContent'))issuedView=true;}else if(pixelReady)window.fbq('consent','revoke')}catch(_e){}});
+ }
 
  function params(){
   const q=new URLSearchParams(location.search);
@@ -224,8 +218,8 @@
  form.addEventListener('submit',async e=>{
   if(submitted||regionDenied){e.preventDefault();return}
   if(!token.value||Date.now()-issued>17*60*1000){e.preventDefault();if(await prepare()){if(typeof form.requestSubmit==='function')form.requestSubmit();else button.click()}return}
-  if(!privacyChosen){e.preventDefault();if(typeof privacyDialog.showModal==='function'){if(!privacyDialog.open){deviceChoice.checked=false;metaChoice.checked=false;deviceChoice.disabled=privacyBlocked();metaChoice.disabled=privacyBlocked()||!pixelId;document.getElementById('reg-privacy-signal').textContent=privacyBlocked()?'Your browser privacy signal disables optional measurement.':'';privacyDialog.showModal()}return}resumeRegistration(false,false);return;}
-  if(navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1')metadataChoice.value='no';
+
+
   form.action=base+'/join?'+params();
   try{if(localStorage.getItem('angelresearch_ads_measurement_v1')==='granted'&&navigator.globalPrivacyControl!==true&&navigator.doNotTrack!=='1'&&window.doNotTrack!=='1'&&Array.isArray(window.dataLayer))window.dataLayer.push({event:'ipo_join_button_click'});}catch(_e){}
   if(!nativeRetry&&typeof fetch==='function'){
