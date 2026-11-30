@@ -246,7 +246,7 @@ export async function handleReport(request,env){
       const q=`SELECT blob11 AS ad_account, blob1 AS event, COUNT(*) AS total FROM ${DATASET} WHERE timestamp >= $start AND timestamp < $end${cleanClause} AND blob1 IN ('page_view','join_click','community_form_open','community_form_attempt','community_form_success') GROUP BY blob11,blob1 LIMIT 50`;
       const extra=await env.ANALYTICS_SQL.query({query:q,params});
       if(Array.isArray(extra?.data)){
-        const groups={a:{account:'a',views:0,redirects:0,opens:0,attempts:0,registrations:0},b:{account:'b',views:0,redirects:0,opens:0,attempts:0,registrations:0},unknown:{account:'unknown',views:0,redirects:0,opens:0,attempts:0,registrations:0}};
+        const groups={a:{account:'a',views:0,redirects:0,opens:0,attempts:0,registrations:0},b:{account:'b',views:0,redirects:0,opens:0,attempts:0,registrations:0},c:{account:'c',views:0,redirects:0,opens:0,attempts:0,registrations:0},unknown:{account:'unknown',views:0,redirects:0,opens:0,attempts:0,registrations:0}};
         const fields={page_view:'views',join_click:'redirects',community_form_open:'opens',community_form_attempt:'attempts',community_form_success:'registrations'};
         for(const row of extra.data){const k=Object.hasOwn(groups,row.ad_account)?row.ad_account:'unknown';if(Object.hasOwn(fields,row.event))groups[k][fields[row.event]]+=metric(row)}
         adAccounts=Object.values(groups);
