@@ -17,6 +17,8 @@ function visit(dir){
     if(entry.isDirectory()) {visit(full);continue}
     if(!entry.isFile() || !/\.html$/i.test(entry.name))continue;
     found++;
+    // The isolated design preview must never acquire live forms, group links or analytics during publishing.
+    if(entry.name==='ipo-mobile-preview.html'){skipped++;continue}
     let s=fs.readFileSync(full,'utf8');
     const assetPrefix=path.relative(path.dirname(full),root).replace(/\\/g,'/');
     const uiPrefix=assetPrefix?assetPrefix+'/':'';
@@ -39,7 +41,7 @@ function visit(dir){
     // Admission enforcement is deliberately disabled until the rollout is tested.
     const original=s;
     s=s.replace(/<script\b[^>]*src=["'][^"']*ipo-invite-popup\.js(?:\?[^"']*)?["'][^>]*><\/script>/gi,'');
-    if(entry.name!=='ipo-community.html'){
+    if(!['ipo-community.html','ipo-instant-join.html'].includes(entry.name)){
     s=s.replace(/<\/body\s*>/i,'<script src="'+uiPrefix+'ipo-invite-popup.js?v=20261128-v7" defer></script></body>');
     }
     s=s.replace(/<script\b[^>]*src=["'][^"']*campaign-attribution-v7\.js(?:\?[^"']*)?["'][^>]*><\/script>/gi,'');
