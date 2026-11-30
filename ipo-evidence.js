@@ -2,6 +2,12 @@
 (function(root){
   'use strict';
   var tiers={
+    marketNov30:{type:'media',name:'Indian Express (30 Nov 2026)'},
+    bankNov30:{type:'aggregator',name:'Investing.com historical data'},
+    calendarNov30:{type:'media',name:'Angel One calendar'},
+    calendarLotsNov30:{type:'aggregator',name:'IPO24by7 calendar'},
+    calendarSmeNov30:{type:'aggregator',name:'IPO Decode calendar'},
+    foodlinkNov30:{type:'aggregator',name:'Moneycontrol IPO calendar'},
     ndtvNov27:{type:'media',name:'NDTV Profit (27 Nov 2026)'},
     hdfcNov27:{type:'media',name:'HDFC SKY (27 Nov 2026)'},
     reutersNov27:{type:'media',name:'Reuters (27 Nov 2026)'},
