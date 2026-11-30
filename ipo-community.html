@@ -170,7 +170,7 @@
  let issued=0,pending=null,submitted=false,regionDenied=false,nativeRetry=false,groupUnavailable=false;
  const metaKey='angelresearch_meta_measurement_v1';
  const pixelRoute=new URLSearchParams(location.search).get('px');
- const pixelId=pixelRoute==='b'?'1211060431597571':pixelRoute===null||pixelRoute==='a'?'1007713359075189':null;
+ const pixelId=pixelRoute==='c'?'1660989562192497':pixelRoute==='b'?'1211060431597571':pixelRoute===null||pixelRoute==='a'?'1007713359075189':null;
  function metaAllowed(){try{return !!pixelId&&localStorage.getItem(metaKey)==='granted'&&navigator.globalPrivacyControl!==true&&navigator.doNotTrack!=='1'&&window.doNotTrack!=='1'}catch(e){return false}}
  let pixelReady=false,issuedView=false;
  function startPixel(){
@@ -201,7 +201,7 @@
   let campaign=clean(q.get('utm_campaign')||window.AngelCampaign?.get('utm_campaign'),48);
   if(!/[a-z0-9]/.test(campaign))campaign='unknown';
   let reject=false;try{reject=localStorage.getItem('angelresearch_ga4_consent_v1')==='denied'}catch(e){reject=true}
-  return new URLSearchParams({s:source,c:campaign,m:medium,px:['a','b'].includes(pixelRoute)?pixelRoute:'unknown',stats:reject||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1'?'0':'1'});
+  return new URLSearchParams({s:source,c:campaign,m:medium,px:['a','b','c'].includes(pixelRoute)?pixelRoute:'unknown',stats:reject||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1'?'0':'1'});
  }
  const diagSeen=new Set();
  function diagnose(event,once=true){
