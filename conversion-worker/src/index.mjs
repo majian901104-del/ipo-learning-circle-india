@@ -122,6 +122,10 @@ export default {
       const task=countNetwork(env,request,risk||observation);if(ctx?.waitUntil)ctx.waitUntil(task);else await task;
     }
     if(risk){
+      if(url.searchParams.get('stats')!=='0'&&url.pathname==='/join-token'&&request.method==='GET'){
+        const task=record(env,request,risk==='region'?'community_region_denied':risk==='network'?'community_network_denied':'community_network_unverified',{path:'/ipo-community.html',source:url.searchParams.get('s'),campaign:url.searchParams.get('c'),medium:url.searchParams.get('m'),adAccount:url.searchParams.get('px')});
+        if(ctx?.waitUntil)ctx.waitUntil(task);else await task;
+      }
       const headers={...cors(origin),'Cache-Control':'no-store,private','X-Robots-Tag':'noindex,nofollow'};
       const message=risk==='region'?'Community registration is available in India only.':risk==='network_unverified'?'Network verification unavailable. Please retry using a local mobile or broadband connection.':'Please disconnect VPN or proxy and use a local Indian mobile or broadband connection.';
       if(url.pathname==='/join-token'||request.headers.get('Accept')==='application/json')
@@ -166,6 +170,11 @@ export default {
       if(raw.length>512)return reply(null,413,cors(origin));
       body=JSON.parse(raw);
     }catch(_e){return reply(null,400,cors(origin))}
+    const diagnosticEvents=new Set(['community_form_start','community_client_invalid','community_prepare_failed','community_submit_failed','community_handoff_attempt','community_meta_opt_in','community_meta_not_opted_in']);
+    if(body&&diagnosticEvents.has(body.event)&&body.path==='/ipo-community.html'){
+      await record(env,request,body.event,{path:'/ipo-community.html',campaign:body.campaign,source:body.source,medium:body.medium,adAccount:body.adAccount});
+      return reply(null,204,cors(origin));
+    }
     if(!body||body.event!=='page_view'||typeof body!=='object')
       return reply(null,400,cors(origin));
     const counted=await record(env,request,'page_view',{
