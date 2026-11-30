@@ -107,7 +107,7 @@ export default {
   // Server-side admission gate only for WhatsApp registration (GET and POST).
   // Run before any contact collection. No impact on administrator dashboard.
   // Free, conservative network screening; no external IP lookup or raw IP retention.
-  if(['/join','/join-token','/entry'].includes(url.pathname)){
+  if(['/join','/join-token','/entry','/instant-join'].includes(url.pathname)){
     const cf=request.cf||{};
     const org=String(cf.asOrganization||'').trim();
     const asn=Number(cf.asn);
@@ -118,7 +118,7 @@ export default {
     const risk=cf.country==='T1'?'network':cf.country!=='IN'?'region':hosting||asn===2914||knownVpnExit||override==='deny'?'network':!Number.isInteger(asn)||asn<=0||!org||override==='remove'?'network_unverified':null;
     const observation=!risk&&override!=='allow'&&!approvedAccessAsns.has(asn)?'allow_observe':null;
     // Count eligibility checks, not unique people; no double count of normal POST after token.
-    if((url.pathname==='/join-token'&&request.method==='GET')||(url.pathname==='/join'&&request.method==='GET')||(url.pathname==='/entry'&&request.method==='GET')||(risk&&request.method==='POST')){
+    if((url.pathname==='/join-token'&&request.method==='GET')||(url.pathname==='/join'&&request.method==='GET')||(['/entry','/instant-join'].includes(url.pathname)&&request.method==='GET')||(risk&&request.method==='POST')){
       const task=countNetwork(env,request,risk||observation);if(ctx?.waitUntil)ctx.waitUntil(task);else await task;
     }
     if(risk){
@@ -132,6 +132,22 @@ export default {
         return reply(JSON.stringify({ok:false,error:risk}),403,{...headers,'Content-Type':'application/json; charset=utf-8'});
       return reply(message,403,{...headers,'Content-Type':'text/plain; charset=utf-8'});
     }
+  }
+  // Separate public invitation route for Meta Instant Forms; not a proof of form submission.
+  // Same country/network checks as the original registration route. No customer data or Lead events.
+  if(url.pathname==='/instant-join'){
+    const headers={'Cache-Control':'no-store,private','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex,nofollow'};
+    if(request.method!=='GET')return reply(null,405,{...headers,Allow:'GET'});
+    const mode=request.headers.get('Sec-Fetch-Mode');
+    if((mode&&mode!=='navigate')||/prefetch/i.test(request.headers.get('Sec-Purpose')||request.headers.get('Purpose')||''))return reply(null,403,headers);
+    let destination;try{destination=await dynamicPrimaryUrl(env)}catch(_e){}
+    let dest;try{dest=new URL(destination)}catch(_e){}
+    if(!dest||dest.protocol!=='https:'||dest.hostname!=='chat.whatsapp.com'||dest.username||dest.password||dest.port)return reply('Community invitation temporarily unavailable. Please return and try again.',503,{...headers,'Content-Type':'text/plain; charset=utf-8'});
+    if(url.searchParams.get('stats')!=='0'){
+      const task=record(env,request,'join_click',{path:'/instant-join',source:url.searchParams.get('s'),campaign:url.searchParams.get('c'),medium:'instant_form',adAccount:url.searchParams.get('px')}).catch(()=>false);
+      if(ctx?.waitUntil)ctx.waitUntil(task);
+    }
+    return reply(null,302,{...headers,Location:dest.href});
   }
   const leadGateResponse=await handleLeadGate(request,env,record,ctx);
   if(leadGateResponse)return leadGateResponse;
