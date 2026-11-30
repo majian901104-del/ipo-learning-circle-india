@@ -183,7 +183,7 @@
   window.fbq('trackSingle',pixelId,'PageView');
   pixelReady=true;return true;
  }
- function metaTrack(event){try{if(startPixel()){window.fbq('trackSingle',pixelId,event);return true}}catch(e){}return false}
+ function metaTrack(event,eventId){try{if(startPixel()){if(eventId)window.fbq('trackSingle',pixelId,event,{}, {eventID:eventId});else window.fbq('trackSingle',pixelId,event);return true}}catch(e){}return false}
  try{startPixel()}catch(_e){}
  const opt=document.getElementById('reg-meta-opt'),prefs=document.getElementById('reg-meta-inline');
  if(opt&&prefs){
@@ -227,6 +227,10 @@
    submitted=true;button.disabled=true;status.textContent='Submitting securely…';
    try{
     const body=new URLSearchParams(new FormData(form));
+    if(metaAllowed()){
+      body.set('meta_measurement','yes');
+      try{for(const [cookie,key] of [['_fbc','meta_fbc'],['_fbp','meta_fbp']]){const v=document.cookie.split('; ').find(x=>x.startsWith(cookie+'='));if(v)body.set(key,decodeURIComponent(v.slice(cookie.length+1)).slice(0,350))}}catch(_e){}
+    }
     if(body.get('metadata_consent')==='yes'&&navigator.globalPrivacyControl!==true&&navigator.doNotTrack!=='1'&&window.doNotTrack!=='1'){
       try{const hints=await Promise.race([navigator.userAgentData?.getHighEntropyValues(['model']),new Promise(resolve=>setTimeout(()=>resolve(null),800))]);if(hints?.model)body.set('device_model',hints.model.slice(0,100))}catch(_e){}
     }else{body.delete('metadata_consent')}
@@ -237,7 +241,7 @@
     if(!data.ok||typeof data.destination!=='string')throw Error('confirmation');
     const dest=new URL(data.destination);
     if(dest.protocol!=='https:'||dest.hostname!=='chat.whatsapp.com'||dest.username||dest.password)throw Error('destination');
-    if(data.registered===true)metaTrack('Lead');
+    if(data.registered===true)metaTrack('Lead',typeof data.leadEventId==='string'?data.leadEventId:undefined);
     status.textContent='Registration confirmed. Open WhatsApp below.';
     const next=document.createElement('a');next.className='join-button';next.href=dest.href;next.textContent='OPEN WHATSAPP GROUP →';
     let handoffMeasured=false;function measureHandoff(){if(!handoffMeasured){handoffMeasured=true;metaTrack('Contact')}}
