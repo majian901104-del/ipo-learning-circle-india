@@ -14,6 +14,11 @@ ANALYTICS_IP_DEDUP_HOURS = "24" # First page view and first WhatsApp click per I
 JOIN_INDIA_ONLY_ENABLED = "true" # India-only server-side /join GET/POST; does not lock administration
 JOIN_SOURCE_POLICY = "observe" # DO NOT call Referer or ?s=x verified; strict social proof requires separate tested workflow
 
+# V6.9: production switches, explicitly enabled by owner in Cloudflare.
+# Tokens remain Worker Secrets, never in this configuration.
+META_CAPI_ALLOWED_A = "true"
+META_CAPI_ALLOWED_B = "true"
+
 # V3.1 redeploy after enabling Cloudflare Analytics Engine in the dashboard.
 # The dataset name and Worker binding match the newly enabled account.
 [[analytics_engine_datasets]]
