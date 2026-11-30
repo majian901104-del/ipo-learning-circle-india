@@ -36,9 +36,10 @@ function path(){
   return p;
 }
 var qp=new URLSearchParams(w.location.search);
-var campaign=safe(w.AngelCampaign?.get('utm_campaign')||qp.get('utm_campaign')||'direct',48);
-var source=safe(w.AngelCampaign?.get('utm_source')||qp.get('utm_source')||'direct',32);
-var medium=safe(w.AngelCampaign?.get('utm_medium')||qp.get('utm_medium')||'unspecified',32);
+var instant=w.location.pathname==='/ipo-instant-join.html';
+var campaign=safe(w.AngelCampaign?.get('utm_campaign')||qp.get('utm_campaign')||(instant?'instant_form':'direct'),48);
+var source=safe(w.AngelCampaign?.get('utm_source')||qp.get('utm_source')||(instant?'meta':'direct'),32);
+var medium=safe(w.AngelCampaign?.get('utm_medium')||qp.get('utm_medium')||(instant?'instant_form':'unspecified'),32);
 function sessionFlag(name){
   // Tab-lifetime booleans only: no visitor ID, fingerprint, cookie or server-side key.
   // More than one tab/browser can belong to one person, so counts are estimates.
@@ -81,7 +82,7 @@ function eventPayload(type,firstSession){
   });
 }
 function ping(){
-  if(!allowed())return;
+  if(!allowed()||/\/(?:404|ipo-mobile-preview|analytics-dashboard|link-management)\.html$/.test(w.location.pathname))return;
   var first=sessionFlag('visit');
   try{
     var uri=backend+'/collect',data=eventPayload('page_view',first);
