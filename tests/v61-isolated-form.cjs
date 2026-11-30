@@ -1,0 +1,59 @@
+'use strict';
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const origin='https://angelresearchindia.com';
+const worker='https://angel-research-conversion-v31.majian901104.workers.dev';
+const html=fs.readFileSync('ipo-community.html','utf8');
+const results=[];
+(async()=>{
+const browser=await chromium.launch({headless:true});
+for(const account of ['a','b']){
+ for(const scenario of ['success','invalid','denied','retry','post-failure','privacy-rejected']){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ let requests=[],events=[],handoff=0,tokenCalls=0,posts=0;
+ const page=await ctx.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ if(scenario==='privacy-rejected')await page.addInitScript(()=>localStorage.setItem('angelresearch_ga4_consent_v1','denied'));
+ await ctx.route('**/*',async route=>{
+ const req=route.request(),u=new URL(req.url());
+ if(u.origin===origin&&u.pathname==='/ipo-community.html')return route.fulfill({status:200,contentType:'text/html',body:html});
+ if(u.origin==='https://chat.whatsapp.com'){handoff++;return route.fulfill({status:200,body:'ISOLATED MOCK HANDOFF'});}
+ if(u.origin!==worker)return route.abort();
+ const headers={'access-control-allow-origin':origin,'content-type':'application/json'};
+ if(u.pathname==='/collect'){try{events.push(JSON.parse(req.postData()).event)}catch(e){}return route.fulfill({status:204,headers});}
+ if(u.pathname==='/join-token'){tokenCalls++;requests.push({kind:'token',px:u.searchParams.get('px')});if(scenario==='denied')return route.fulfill({status:403,headers,body:JSON.stringify({ok:false,error:'region'})});if(scenario==='retry'&&tokenCalls===1)return route.fulfill({status:503,headers,body:JSON.stringify({ok:false,error:'storage'})});return route.fulfill({status:200,headers,body:JSON.stringify({ok:true,token:'isolated-mock-token'})});}
+ if(u.pathname==='/join'&&req.method()==='POST'){posts++;const fields=new URLSearchParams(req.postData());requests.push({kind:'post',px:u.searchParams.get('px'),stats:u.searchParams.get('stats'),fields:[...fields.keys()],valid:fields.get('consent')==='yes'&&fields.get('request_token')==='isolated-mock-token'&&fields.get('whatsapp')==='6000000000'});if(scenario==='post-failure'&&posts===1)return route.fulfill({status:503,headers,body:JSON.stringify({ok:false})});return route.fulfill({status:200,headers,body:JSON.stringify({ok:true,registered:true,destination:'https://chat.whatsapp.com/ISOLATEDMOCKONLY'})});}
+ return route.abort();
+ });
+ try{
+ await page.goto(origin+'/ipo-community.html'+(account==='b'?'?px=b':''));
+ const button=page.locator('#reg-submit');
+ if(scenario==='denied'){await button.waitFor({state:'visible'});assert(await button.isDisabled());assert(!(await page.locator('#reg-fields').isVisible()));assert.equal(posts,0);}
+ else{
+ if(scenario==='retry'){await page.getByRole('button',{name:'RETRY CONNECTION'}).click();assert.equal(tokenCalls,2);}
+ await page.locator('#reg-name').waitFor({state:'visible'});
+ assert(await button.isEnabled());
+ if(scenario==='invalid'){await button.click();await page.waitForTimeout(150);assert.equal(posts,0);assert.match(await page.locator('#reg-status').innerText(),/required field/);assert(events.includes('community_client_invalid'));}
+ else{
+ await page.locator('#reg-name').fill('Isolated QA');
+ await page.locator('#reg-age').selectOption({label:'35–44'});
+ await page.locator('#reg-phone').fill('6000000000');
+ await page.locator('input[name="consent"]').check();
+ await button.click();
+ if(scenario==='post-failure'){await page.getByRole('button',{name:'CONTINUE REGISTRATION'}).waitFor();assert.equal(posts,1);assert.equal(await page.locator('#reg-phone').inputValue(),'6000000000');}
+ else{await page.waitForURL('https://chat.whatsapp.com/**',{timeout:6000});assert.equal(handoff,1);assert.equal(posts,1);assert(requests.find(r=>r.kind==='post').valid);}
+ }
+ }
+ assert(requests.every(r=>r.px===account),'account mismatch');
+ if(scenario==='privacy-rejected'){assert.equal(events.length,0);assert.equal(requests.find(r=>r.kind==='post').stats,'0');}
+ assert.deepEqual(errors,[]);
+ results.push({account,scenario,pass:true,posts,handoff,events});
+ }catch(e){results.push({account,scenario,pass:false,error:e.message,posts,handoff,events});}
+ finally{await ctx.close();}
+ }
+}
+await browser.close();
+console.log(JSON.stringify(results,null,2));fs.writeFileSync('isolated-form-report.json',JSON.stringify(results,null,2));
+if(results.some(x=>!x.pass))process.exitCode=1;
+})().catch(e=>{console.error(e);process.exitCode=2});
