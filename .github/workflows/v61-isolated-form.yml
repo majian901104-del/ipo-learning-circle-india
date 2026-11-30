@@ -1,0 +1,29 @@
+name: V6.1 Isolated Registration Test
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/v61-isolated-form.cjs'
+      - '.github/workflows/v61-isolated-form.yml'
+      - 'ipo-community.html'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-form:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/v61-isolated-form.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-form-report
+          path: isolated-form-report.json
+          if-no-files-found: warn
