@@ -280,11 +280,11 @@ function renderCommunityFunnel(){
 function renderAdAccounts(){
  const host=$('ad-account-report');if(!host)return;host.replaceChildren();
  const h=d.createElement('h2');h.textContent='广告账户独立归因';host.appendChild(h);
- const p=d.createElement('p');p.className='helper';p.textContent='仅统计明确携带 px=a/b 的已记录事件；历史及无参数流量单列。登记与跳转是事件次数，不是独立客户或确认进群。';host.appendChild(p);
+ const p=d.createElement('p');p.className='helper';p.textContent='仅统计明确携带 px=a/b/c 的已记录事件；历史及无参数流量单列。登记与跳转是事件次数，不是独立客户或确认进群。';host.appendChild(p);
  if(!Array.isArray(report?.adAccounts)){const m=d.createElement('p');m.textContent='账户归因接口尚未上线或暂不可用。';host.appendChild(m);return}
  const wrap=d.createElement('div');wrap.style.overflowX='auto';const t=d.createElement('table');t.style.width='100%';t.style.minWidth='640px';const head=d.createElement('thead'),hr=d.createElement('tr');
  for(const x of ['账户','访问','表单就绪','提交尝试','登记成功事件','WS跳转','登记／访问比率']){const th=d.createElement('th');th.textContent=x;hr.appendChild(th)}head.appendChild(hr);t.appendChild(head);
- const body=d.createElement('tbody');for(const x of report.adAccounts){const tr=d.createElement('tr');for(const v of [{a:'广告户 A',b:'广告户 B',unknown:'未归因'}[x.account]||'未归因',fmt(x.views),fmt(x.opens),fmt(x.attempts),fmt(x.registrations),fmt(x.redirects),pct(x.registrations,x.views)])td(tr,v);body.appendChild(tr)}t.appendChild(body);wrap.appendChild(t);host.appendChild(wrap);
+ const body=d.createElement('tbody');for(const x of report.adAccounts){const tr=d.createElement('tr');for(const v of [{a:'广告户 A',b:'广告户 B',c:'广告户 C',unknown:'未归因'}[x.account]||'未归因',fmt(x.views),fmt(x.opens),fmt(x.attempts),fmt(x.registrations),fmt(x.redirects),pct(x.registrations,x.views)])td(tr,v);body.appendChild(tr)}t.appendChild(body);wrap.appendChild(t);host.appendChild(wrap);
 }
 function render(){
  renderAdAccounts();
