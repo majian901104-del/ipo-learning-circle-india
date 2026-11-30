@@ -1,4 +1,5 @@
 /* V3.7: WhatsApp pre-join name/phone registration. OFF until schema and privacy contact are ready. */
+import {sendLead,capiEventId} from './meta-capi.mjs';
 import {verifyAdminSession} from './admin-session.mjs';
 import {invitationRoute} from './link-management.mjs';
 const HOME='https://angelresearchindia.com';
@@ -149,7 +150,7 @@ function successPage(destination,{alreadySaved=false}={}){
   '</footer></main></body></html>';
  return html(document,200);
 }
-export async function handleLeadGate(request,env,record){
+export async function handleLeadGate(request,env,record,ctx){
  const url=new URL(request.url);
  if(url.pathname==='/join-token'){
   const origin=request.headers.get('Origin')||'';
@@ -192,7 +193,7 @@ export async function handleLeadGate(request,env,record){
  const fetchSite=request.headers.get('Sec-Fetch-Site');
  const officialLanding=origin===HOME||origin==='https://www.angelresearchindia.com';
  const wantsJson=officialLanding&&request.headers.get('Accept')==='application/json';
- const finish=(alreadySaved=false)=>wantsJson?json({ok:true,registered:!alreadySaved,destination},200,origin):successPage(destination,{alreadySaved});
+ const finish=(alreadySaved=false)=>wantsJson?json({ok:true,registered:!alreadySaved,destination,...(!alreadySaved&&officialLanding&&body.get('meta_measurement')==='yes'?{leadEventId:capiEventId(nonce)}:{})},200,origin):successPage(destination,{alreadySaved});
  if(!officialLanding&&(fetchSite==='cross-site'||(origin&&origin!=='null'&&origin!==url.origin)))
   return render({message:'Please open this form from the official invitation page.',data:meta,formToken:await tokenNew(env)});
  if(!/^application\/x-www-form-urlencoded(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))
@@ -235,6 +236,9 @@ export async function handleLeadGate(request,env,record){
  const device=/iPad|Tablet|Android(?!.*Mobile)/i.test(ua)?'tablet':/iPhone|iPod|Mobile/i.test(ua)?'mobile':os==='unknown'?'unknown':'desktop';
  await stage('community_form_success',{device,os});
  if(stats&&typeof record==='function')try{await record(env,request,'join_click',{path:'/join',source:meta.source,campaign:meta.campaign,medium:meta.medium,adAccount:meta.adAccount,device,os})}catch(_e){}
+ if(officialLanding&&body.get('meta_measurement')==='yes'&&request.headers.get('DNT')!=='1'&&request.headers.get('Sec-GPC')!=='1'){
+  const task=sendLead({env,request,account:meta.adAccount,nonce,body,record});if(ctx?.waitUntil)ctx.waitUntil(task);else await task;
+ }
  return finish();
 }
 export async function handleLeadAdmin(request,env){
