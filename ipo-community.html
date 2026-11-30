@@ -90,14 +90,14 @@
 <p class="link-note">Free education · External community link · No guaranteed returns. Verify the destination before sharing personal information.</p>
 </div>
 <section class="inline-register" id="register" aria-labelledby="register-title">
-<h2 id="register-title">Join the free community</h2><p>Three short fields to request your WhatsApp invitation.</p>
+<h2 id="register-title">Join the free community</h2><p>Enter your name, age range and WhatsApp number. After successful registration, we open WhatsApp directly.</p>
 <form id="ipo-inline-form" method="post" action="https://angel-research-conversion-v31.majian901104.workers.dev/join" autocomplete="on">
 <input type="hidden" name="request_token" id="ipo-form-token"><div id="reg-fields" style="display:none">
 <label for="reg-name">Full name</label><input id="reg-name" name="full_name" required minlength="2" maxlength="80" autocomplete="name" placeholder="Your full name">
 <label for="reg-age">Age range</label><select id="reg-age" name="age_range" required><option value="">Select age range</option><option>18–24</option><option>25–34</option><option>35–44</option><option>45–54</option><option>55+</option></select>
-<label for="reg-phone">WhatsApp number</label><div class="reg-phone"><span>+91</span><input id="reg-phone" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" required pattern="[6-9][0-9]{9}" minlength="10" maxlength="10" placeholder="10-digit mobile number"></div>
+<label for="reg-phone">WhatsApp number</label><div class="reg-phone"><span>+91</span><input id="reg-phone" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" required pattern="[6-9][0-9]{9}" minlength="10" maxlength="10" placeholder="10-digit mobile number" title="Enter 10 digits starting with 6, 7, 8 or 9; +91 is already included."></div>
 <label class="reg-check"><input type="checkbox" name="consent" value="yes" required><span>I agree to the <a href="privacy.html">Privacy Notice</a> and the use of my details for my community invitation.</span></label>
-<p class="reg-note"><small>We verify your country for registration eligibility. <a href="privacy.html">Privacy Notice</a> · <button type="button" id="reg-meta-settings" style="border:0;background:none;color:inherit;text-decoration:underline;padding:0;font:inherit;cursor:pointer">Optional advertising measurement</button></small></p><div id="reg-meta-inline" hidden><label class="reg-check"><input type="checkbox" id="reg-meta-opt"><span>Allow Meta Pixel to measure advertising performance (optional).</span></label></div>
+<p class="reg-note"><small>We verify your country for registration eligibility. <a href="privacy.html">Privacy Notice</a> · <button type="button" id="reg-meta-settings" style="width:auto;margin:0;border:0;background:none;color:inherit;text-decoration:underline;padding:0;font:inherit;cursor:pointer">Optional advertising measurement</button></small></p><div id="reg-meta-inline" hidden><label class="reg-check"><input type="checkbox" id="reg-meta-opt"><span>Allow Meta Pixel to measure advertising performance (optional).</span></label></div>
 <div class="reg-trap" aria-hidden="true"><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>
 </div><button class="join-button" type="submit" id="reg-submit" style="display:none" disabled>JOIN WHATSAPP GROUP →</button>
 <p id="reg-status" role="status" aria-live="polite">Connecting securely…</p>
@@ -203,6 +203,17 @@
   let reject=false;try{reject=localStorage.getItem('angelresearch_ga4_consent_v1')==='denied'}catch(e){reject=true}
   return new URLSearchParams({s:source,c:campaign,m:medium,px:['a','b'].includes(pixelRoute)?pixelRoute:'unknown',stats:reject||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1'?'0':'1'});
  }
+ const diagSeen=new Set();
+ function diagnose(event,once=true){
+  try{const q=params();if(q.get('stats')==='0'||(once&&diagSeen.has(event)))return;
+   if(once)diagSeen.add(event);
+   const payload=JSON.stringify({event,path:'/ipo-community.html',source:q.get('s'),campaign:q.get('c'),medium:q.get('m'),adAccount:q.get('px')});
+   if(navigator.sendBeacon&&navigator.sendBeacon(base+'/collect',new Blob([payload],{type:'text/plain'})))return;
+   fetch(base+'/collect',{method:'POST',body:payload,headers:{'Content-Type':'text/plain'},keepalive:true,credentials:'omit'}).catch(()=>{});
+  }catch(_e){}
+ }
+ for(const name of ['reg-name','reg-age','reg-phone'])document.getElementById(name)?.addEventListener('input',()=>diagnose('community_form_start'));
+ form.addEventListener('invalid',e=>{if(e.target!==opt)diagnose('community_client_invalid')},true);
  function timedFetch(url,options,ms){if(typeof AbortController!=='function')return fetch(url,options);const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),ms);return fetch(url,{...options,signal:controller.signal}).finally(()=>clearTimeout(timer))}
  function prepare(){
   if(pending)return pending;
@@ -211,7 +222,7 @@
   pending=timedFetch(base+'/join-token?'+q,{credentials:'omit',cache:'no-store',mode:'cors'},8000).then(async r=>{
    const data=await r.json();if(!r.ok||!data.ok||!data.token){regionDenied=['region','network','network_unverified'].includes(data.error);groupUnavailable=data.error==='group_unavailable';throw Error(data.error||'unavailable')}
    token.value=data.token;issued=Date.now();fields.style.display='';button.style.display='';fallback.parentElement.style.display='';button.disabled=false;button.textContent='JOIN WHATSAPP GROUP →';status.textContent='';if(!issuedView&&metaTrack('ViewContent'))issuedView=true;return true;
-  }).catch(()=>{status.textContent=regionDenied?'Registration requires a supported local Indian network. Disconnect VPN or proxy and reload to retry.':groupUnavailable?'The community invitation is temporarily unavailable. Please retry later.':'Connection unavailable. Retry or open the separate registration page below.';button.disabled=regionDenied;button.style.display=regionDenied?'none':'';button.textContent='RETRY CONNECTION →';return false}).finally(()=>{pending=null});
+  }).catch(()=>{if(!regionDenied)diagnose('community_prepare_failed',false);status.textContent=regionDenied?'Registration requires a supported local Indian network. Disconnect VPN or proxy and reload to retry.':groupUnavailable?'The community invitation is temporarily unavailable. Please retry later.':'Connection unavailable. Retry or open the separate registration page below.';button.disabled=regionDenied;button.style.display=regionDenied?'none':'';button.textContent='RETRY CONNECTION →';return false}).finally(()=>{pending=null});
   return pending;
  }
  button.addEventListener('click',e=>{if(!token.value||regionDenied){e.preventDefault();prepare()}});
@@ -225,6 +236,7 @@
   if(!nativeRetry&&typeof fetch==='function'){
    e.preventDefault();
    submitted=true;button.disabled=true;status.textContent='Submitting securely…';
+   diagnose(metaAllowed()?'community_meta_opt_in':'community_meta_not_opted_in');
    try{
     const body=new URLSearchParams(new FormData(form));
     if(metaAllowed()){
@@ -244,14 +256,14 @@
     if(data.registered===true)metaTrack('Lead',typeof data.leadEventId==='string'?data.leadEventId:undefined);
     status.textContent='Registration confirmed. Open WhatsApp below.';
     const next=document.createElement('a');next.className='join-button';next.href=dest.href;next.textContent='OPEN WHATSAPP GROUP →';
-    let handoffMeasured=false;function measureHandoff(){if(!handoffMeasured){handoffMeasured=true;metaTrack('Contact')}}
+    let handoffMeasured=false;function measureHandoff(){if(!handoffMeasured){handoffMeasured=true;diagnose('community_handoff_attempt');metaTrack('Contact')}}
     next.addEventListener('click',measureHandoff,{once:true});
     form.replaceWith(status,next);
     try{measureHandoff();location.assign(dest.href)}catch(_navigation){}
     return;
    }catch(_e){
     // Retry using the identical signed nonce; server replay protection prevents duplicate rows.
-    submitted=false;nativeRetry=true;button.disabled=false;
+    diagnose('community_submit_failed',false);submitted=false;nativeRetry=true;button.disabled=false;
     status.textContent='Connection interrupted. Tap Continue to resume securely without re-entering your details.';
     button.textContent='CONTINUE REGISTRATION →';
     return;
