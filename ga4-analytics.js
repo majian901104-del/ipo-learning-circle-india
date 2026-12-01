@@ -9,6 +9,7 @@ var cfg=w.AngelGA4Config||{};
 var id=typeof cfg.measurementId==='string'?cfg.measurementId.trim().toUpperCase():'';
 var valid=/^G-[A-Z0-9]{6,20}$/.test(id);
 var key=cfg.consentKey||'angelresearch_ga4_consent_v1';
+if(w.AngelAnalytics&&w.AngelAnalytics.version==='v82')return;
 var accepted=false,tagLoaded=false;
 var analyticsEvents=['join_community_click','request_updates_click','generate_lead'];
 function choice(){try{return w.localStorage.getItem(key)||''}catch(e){return ''}}
@@ -24,13 +25,14 @@ function params(){
   };
 }
 function track(eventName,properties){
-  if(!accepted||!valid||w.navigator?.globalPrivacyControl===true||w.navigator?.doNotTrack==='1'||typeof w.gtag!=='function')return false;
+  if(!accepted||!valid||blocked()||typeof w.gtag!=='function')return false;
   if(!/^[a-z][a-z0-9_]{1,38}$/.test(eventName))return false;
   // No user names, phone numbers, emails, text input, full URLs or referral query strings.
   var safe=Object.assign(params(),properties||{});
   w.gtag('event',eventName,safe);return true;
 }
 var adKey='angelresearch_ads_measurement_v1',ads=false,gtmLoaded=!!d.getElementById('angel-gtm-container'),consentInitialized=w.__angelConsentInitialized===true;
+var containerId=w.AngelGoogleContainerId||'GTM-P3CT62R';
 function adChoice(){try{return w.localStorage.getItem(adKey)||''}catch(e){return ''}}
 function blocked(){return w.navigator?.globalPrivacyControl===true||w.navigator?.doNotTrack==='1'||w.doNotTrack==='1'}
 function consentState(){return {analytics_storage:accepted&&!blocked()?'granted':'denied',ad_storage:ads&&!blocked()?'granted':'denied',ad_user_data:ads&&!blocked()?'granted':'denied',ad_personalization:'denied'}}
@@ -43,9 +45,9 @@ function start(){
   }
   w.gtag('consent','update',consentState());
   if(!gtmLoaded&&d.getElementById('angel-gtm-container'))gtmLoaded=true;
-  if(ads&&!blocked()&&!gtmLoaded){
+  if(ads&&!blocked()&&!gtmLoaded&&/^GTM-[A-Z0-9]+$/.test(containerId)){
     w.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});
-    var gtm=d.createElement('script');gtm.id='angel-gtm-container';gtm.async=true;gtm.src='https://www.googletagmanager.com/gtm.js?id=GTM-P3CT62R';
+    var gtm=d.createElement('script');gtm.id='angel-gtm-container';gtm.async=true;gtm.src='https://www.googletagmanager.com/gtm.js?id='+encodeURIComponent(containerId);
     gtmLoaded=true;gtm.onerror=function(){gtmLoaded=false;gtm.remove()};d.head.appendChild(gtm);
   }
   if(valid&&accepted&&!blocked()&&!tagLoaded){
@@ -55,7 +57,7 @@ function start(){
     tag.onerror=function(){tagLoaded=false;tag.remove()};d.head.appendChild(tag);
   }
 }
-function adEvent(name){if(!['ipo_join_button_click','ipo_registration_success','nifty_join_button_click','ipo_whatsapp_handoff'].includes(name)||blocked()||adChoice()!=='granted')return false;ads=true;start();if(!gtmLoaded||!Array.isArray(w.dataLayer))return false;w.dataLayer.push({event:name});return true;}
+function adEvent(name){if(!['ipo_join_button_click','ipo_registration_success','nifty_join_button_click','ipo_whatsapp_handoff','research_form_button_click','research_form_success','instant_join_button_click'].includes(name)||blocked()||adChoice()!=='granted')return false;ads=true;start();if(!gtmLoaded||!Array.isArray(w.dataLayer))return false;var payload={event:name};if(name.startsWith('research_form_'))payload.form_type='research_updates';w.dataLayer.push(payload);return true;}
 function setChoice(value){
   remember(value);accepted=value==='granted';w['ga-disable-'+id]=!accepted;
   if(typeof w.gtag==='function')w.gtag('consent','update',consentState());
@@ -64,7 +66,7 @@ function setChoice(value){
 }
 function preferences(){
   var footer=d.querySelector('[data-measurement-settings]')||d.querySelector('footer')||d.querySelector('main')||d.body;
-  var wrap=d.createElement('div');wrap.style.cssText='padding:4px 0;text-align:center;background:transparent;color:#17394a;font:14px/1.5 Arial,sans-serif';
+  var wrap=d.createElement('div');wrap.id='angel-measurement-settings';wrap.style.cssText='padding:4px 0;text-align:center;background:transparent;color:#17394a;font:14px/1.5 Arial,sans-serif';
   var open=d.createElement('button');open.type='button';open.textContent='Privacy & measurement settings';open.style.cssText='background:transparent;color:#17394a;border:0;text-decoration:underline;cursor:pointer;padding:10px;font:inherit;min-height:44px';
   var panel=d.createElement('dialog');panel.style.cssText='width:min(440px,calc(100% - 32px));box-sizing:border-box;border:1px solid #b8cbd2;border-radius:10px;padding:22px;color:#17394a;background:#fff;font:16px/1.5 Arial,sans-serif';
   panel.setAttribute('aria-label','Privacy settings');
@@ -80,7 +82,7 @@ function preferences(){
 function init(){
   accepted=valid&&choice()==='granted'&&!blocked();ads=adChoice()==='granted'&&!blocked();
   w['ga-disable-'+id]=!accepted;
-  start();preferences();
+  start();if(!d.getElementById('angel-measurement-settings'))preferences();
   w.addEventListener('storage',function(e){if(e.key===key||e.key===adKey||e.key===null){accepted=valid&&choice()==='granted'&&!blocked();ads=adChoice()==='granted'&&!blocked();w['ga-disable-'+id]=!accepted;start();}});
   d.addEventListener('click',function(e){
     var anchor=e.target&&e.target.closest?e.target.closest('a[href]'):null;
@@ -92,7 +94,8 @@ function init(){
       var destination=new URL(anchor.href,w.location.href);
       var isJoin=destination.origin==='https://angel-research-conversion-v31.majian901104.workers.dev'&&destination.pathname==='/join';
       var isNifty=w.location.pathname==='/nifty-community.html'&&anchor.hasAttribute('data-nifty-join')&&destination.origin==='https://angel-research-conversion-v31.majian901104.workers.dev'&&destination.pathname==='/instant-join'&&destination.searchParams.get('entry')==='nifty';
-      if(e.isTrusted&&e.button===0&&(isJoin||isNifty))adEvent(isNifty?'nifty_join_button_click':'ipo_join_button_click');
+      var isInstant=w.location.pathname==='/ipo-instant-join.html'&&anchor.id==='join'&&destination.origin==='https://angel-research-conversion-v31.majian901104.workers.dev'&&destination.pathname==='/instant-join';
+      if(e.isTrusted&&e.button===0&&(isJoin||isNifty||isInstant))adEvent(isNifty?'nifty_join_button_click':isInstant?'instant_join_button_click':'ipo_join_button_click');
     }catch(_e){}
 
     if(anchor.hasAttribute('data-conversion-join') || /^https:\/\/cc\.stockscode\.click\/?([?#].*)?$/i.test(raw)){
@@ -102,7 +105,7 @@ function init(){
     }
   },true);
 }
-w.AngelAnalytics={adEvent:adEvent,track:track,consent:setChoice,isEnabled:function(){return valid&&accepted},configured:valid,
+w.AngelAnalytics={version:'v82',adEvent:adEvent,track:track,consent:setChoice,isEnabled:function(){return valid&&accepted},configured:valid,
   requiredEvents:analyticsEvents.slice()};
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })(window,document);
