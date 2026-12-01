@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const origin='https://angelresearchindia.com';
 const worker='https://angel-research-conversion-v31.majian901104.workers.dev';
-const html=fs.readFileSync('ipo-community.html','utf8');
+const html=fs.readFileSync('ipo-community.html','utf8').replace('</head>','<script src="/ga4-config.js" defer></script><script src="/ga4-analytics.js" defer></script></head>');
 const results=[];
 (async()=>{
 const browser=await chromium.launch({headless:true});
@@ -18,6 +18,7 @@ for(const account of ['a','b']){
  await ctx.route('**/*',async route=>{
  const req=route.request(),u=new URL(req.url());
  if(u.origin===origin&&u.pathname==='/ipo-community.html')return route.fulfill({status:200,contentType:'text/html',body:html});
+ if(u.origin===origin&&['/ga4-config.js','/ga4-analytics.js'].includes(u.pathname))return route.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(u.pathname.slice(1),'utf8')});
  if(u.origin==='https://chat.whatsapp.com'){handoff++;return route.fulfill({status:200,body:'ISOLATED MOCK HANDOFF'});}
  if(u.origin==='https://connect.facebook.net'&&u.pathname==='/en_US/fbevents.js'){pixelLoads++;return route.fulfill({status:200,contentType:'application/javascript',body:'/* isolated stub */'});}
  if(u.origin!==worker)return route.abort();
@@ -30,7 +31,7 @@ for(const account of ['a','b']){
  try{
  await page.goto(origin+'/ipo-community.html'+(account==='b'?'?px=b':''));
  const button=page.locator('#reg-submit');
- if(scenario==='pixel-consent'){await button.waitFor({state:'visible'});assert(await button.isDisabled());const opt=page.locator('#reg-meta-opt');assert(await opt.isVisible());assert(!(await opt.isChecked()));assert.equal(pixelLoads,0);await opt.check();await page.waitForFunction(()=>typeof window.fbq==='function');await page.waitForTimeout(150);assert.equal(pixelLoads,1);const calls=await page.evaluate(()=>window.fbq.queue.map(x=>Array.from(x)));const id=account==='a'?'1007713359075189':'1211060431597571';assert(calls.some(x=>x[0]==='init'&&x[1]===id));assert.equal(calls.filter(x=>x[0]==='trackSingle'&&x[1]===id&&x[2]==='PageView').length,1);await opt.uncheck();await opt.check();assert.equal(pixelLoads,1);assert.equal(posts,0);}
+ if(scenario==='pixel-consent'){await button.waitFor({state:'visible'});assert(await button.isDisabled());await page.getByRole('button',{name:'Privacy & measurement settings'}).click();const opt=page.locator('#ar-consent-meta');assert(await opt.isVisible());assert(!(await opt.isChecked()));assert.equal(pixelLoads,0);await opt.check();await page.getByRole('button',{name:'Save preferences'}).click();await page.waitForFunction(()=>typeof window.fbq==='function');await page.waitForTimeout(150);assert.equal(pixelLoads,1);const calls=await page.evaluate(()=>window.fbq.queue.map(x=>Array.from(x)));const id=account==='a'?'1007713359075189':'1211060431597571';assert(calls.some(x=>x[0]==='init'&&x[1]===id));assert.equal(calls.filter(x=>x[0]==='trackSingle'&&x[1]===id&&x[2]==='PageView').length,1);await page.getByRole('button',{name:'Privacy & measurement settings'}).click();await page.getByRole('button',{name:'Reject all'}).click();await page.getByRole('button',{name:'Privacy & measurement settings'}).click();await opt.check();await page.getByRole('button',{name:'Save preferences'}).click();assert.equal(pixelLoads,1);assert.equal(posts,0);}
  else if(scenario==='denied'){await button.waitFor({state:'visible'});assert(await button.isDisabled());assert(!(await page.locator('#reg-fields').isVisible()));assert.equal(posts,0);}
  else{
  if(scenario==='retry'){await page.locator('#reg-name').waitFor({state:'visible'});assert.equal(tokenCalls,2);assert(events.includes('community_prepare_retry'));}
