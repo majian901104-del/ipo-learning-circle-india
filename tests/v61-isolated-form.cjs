@@ -54,7 +54,7 @@ for(const account of ['a','b','c']){
  }
  assert(requests.every(r=>r.px===account),'account mismatch');
  if(scenario==='privacy-rejected'){assert.equal(events.length,0);assert.equal(requests.find(r=>r.kind==='post').stats,'0');}
- if(scenario.startsWith('google-')){await page.waitForTimeout(150);assert.deepEqual(googleLoads,['GTM-P3CT62R']);assert.equal(googleEvents.filter(x=>x==='ipo_join_button_click').length,1);assert.equal(googleEvents.filter(x=>x==='ipo_registration_success').length,scenario==='google-success'?1:0);assert.equal(googleEvents.filter(x=>x==='ipo_whatsapp_handoff').length,scenario==='google-success'?1:0);}else assert.equal(googleLoads.length,0);
+ if(scenario.startsWith('google-')){await page.waitForTimeout(150);assert.deepEqual(googleLoads,['GTM-P3CTC62R']);assert.equal(googleEvents.filter(x=>x==='ipo_join_button_click').length,1);assert.equal(googleEvents.filter(x=>x==='ipo_registration_success').length,scenario==='google-success'?1:0);assert.equal(googleEvents.filter(x=>x==='ipo_whatsapp_handoff').length,scenario==='google-success'?1:0);}else assert.equal(googleLoads.length,0);
  assert.deepEqual(errors,[]);
  results.push({account,scenario,pass:true,posts,handoff,events});
  }catch(e){results.push({account,scenario,pass:false,error:e.message,posts,handoff,events});}
