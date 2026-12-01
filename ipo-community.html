@@ -73,6 +73,7 @@
 .inline-register{background:#fff;color:#183443;padding:clamp(20px,3vw,34px);border:1px solid #dbe2e3;border-radius:8px;scroll-margin-top:16px}.inline-register h2{font:700 27px/1.2 Arial,sans-serif;margin:0 0 7px}.inline-register>p{font-size:14px;color:#526875;margin-bottom:14px}.inline-register label:not(.reg-check){display:block;font-size:14px;font-weight:700;margin:10px 0 4px}.inline-register input:not([type=checkbox]):not([type=hidden]),.inline-register select{width:100%;min-width:0;min-height:48px;padding:10px 12px;border:1px solid #aebfc6;border-radius:4px;background:white;color:#183443;font:16px Arial,sans-serif}.reg-phone{display:flex;align-items:center;gap:8px}.reg-phone span{font-weight:700}.reg-check{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.4;margin-top:12px}.reg-check input{width:18px;height:18px;flex:none;margin:1px 0}.inline-register button{width:100%;margin-top:15px;cursor:pointer}.inline-register button:disabled{opacity:.6;cursor:wait}.reg-trap{position:absolute;left:-9999px}.inline-register #reg-status{font-size:13px;margin:8px 0;color:#526875}.inline-register small{font-size:12px;color:#526875}.reg-fallback{margin:6px 0!important;font-size:13px!important}.reg-fallback a{text-decoration:underline}@media(max-width:760px){.hero-inner{gap:16px;padding-top:18px}.hero h1{font-size:32px!important;margin:8px 0}.hero-desc{font-size:14px!important;margin-bottom:8px}.hero-points,.hero-copy>.join-button,.hero-copy>.link-note{display:none}.inline-register{padding:18px}.inline-register h2{font-size:23px}.inline-register label:not(.reg-check){margin-top:8px}.hero-copy{padding:0}.inline-register #reg-status{margin:6px 0}}
 .inline-register .reg-phone{min-width:0}.inline-register .reg-phone input{flex:1;min-width:0}.inline-register #reg-meta-inline{margin-bottom:12px}.inline-register #reg-submit{width:100%}.inline-register #reg-status{scroll-margin:16px}.mobile-join{z-index:10} @media(max-width:760px){.hero-copy .hero-points{display:none}.inline-register{scroll-margin-bottom:80px}}
 </style>
+<script src="/meta-measurement-v8.js?v=1"></script>
 </head>
 <body>
 <a class="sr-only" href="#main">Skip to main content</a>
@@ -171,23 +172,11 @@
  const base='https://angel-research-conversion-v31.majian901104.workers.dev';
  let issued=0,pending=null,submitted=false,regionDenied=false,nativeRetry=false,groupUnavailable=false;
  const metaKey='angelresearch_meta_measurement_v1';
- const pixelRoute=new URLSearchParams(location.search).get('px')||'a';
- const pixelId=pixelRoute==='c'?'1660989562192497':pixelRoute==='b'?'1211060431597571':pixelRoute===null||pixelRoute==='a'?'1007713359075189':null;
- function metaAllowed(){try{return !!pixelId&&localStorage.getItem(metaKey)==='granted'&&navigator.globalPrivacyControl!==true&&navigator.doNotTrack!=='1'&&window.doNotTrack!=='1'}catch(e){return false}}
- let pixelReady=false,issuedView=false;
- function startPixel(){
-  if(!metaAllowed())return false;
-  if(pixelReady)return true;
-  if(window.fbq)return false;
-  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=true;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=true;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
-  window.fbq('set','autoConfig',false,pixelId);
-  window.fbq('init',pixelId);
-  window.fbq('trackSingle',pixelId,'PageView');
-  pixelReady=true;return true;
- }
- function metaTrack(event,eventId){try{if(startPixel()){if(eventId)window.fbq('trackSingle',pixelId,event,{}, {eventID:eventId});else window.fbq('trackSingle',pixelId,event);return true}}catch(e){}return false}
- try{startPixel()}catch(_e){}
- function syncMetaChoice(){try{if(metaAllowed()){if(pixelReady)window.fbq('consent','grant');startPixel();if(token.value&&!issuedView&&metaTrack('ViewContent'))issuedView=true;}else if(pixelReady)window.fbq('consent','revoke')}catch(_e){}}
+ const pixelRoute=window.AngelMeta?.account||'unknown';
+ const metaAllowed=()=>window.AngelMeta?.allowed()===true;
+ const metaTrack=(event,eventId)=>window.AngelMeta?.track(event,eventId)===true;
+ let issuedView=false;
+ function syncMetaChoice(){if(token.value&&!issuedView&&metaTrack('ViewContent'))issuedView=true;}
  window.addEventListener('storage',e=>{if(e.key===metaKey||e.key===null)syncMetaChoice()});
  window.addEventListener('angel-analytics-choice',syncMetaChoice);
 
