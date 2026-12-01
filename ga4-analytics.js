@@ -9,6 +9,7 @@ var cfg=w.AngelGA4Config||{};
 var id=typeof cfg.measurementId==='string'?cfg.measurementId.trim().toUpperCase():'';
 var valid=/^G-[A-Z0-9]{6,20}$/.test(id);
 var key=cfg.consentKey||'angelresearch_ga4_consent_v1';
+if(w.AngelAnalytics&&w.AngelAnalytics.version==='v82')return;
 var accepted=false,tagLoaded=false;
 var analyticsEvents=['join_community_click','request_updates_click','generate_lead'];
 function choice(){try{return w.localStorage.getItem(key)||''}catch(e){return ''}}
@@ -31,6 +32,7 @@ function track(eventName,properties){
   w.gtag('event',eventName,safe);return true;
 }
 var adKey='angelresearch_ads_measurement_v1',ads=false,gtmLoaded=!!d.getElementById('angel-gtm-container'),consentInitialized=w.__angelConsentInitialized===true;
+var containerId=w.AngelGoogleContainerId||'GTM-P3CT62R';
 function adChoice(){try{return w.localStorage.getItem(adKey)||''}catch(e){return ''}}
 function blocked(){return w.navigator?.globalPrivacyControl===true||w.navigator?.doNotTrack==='1'||w.doNotTrack==='1'}
 function consentState(){return {analytics_storage:accepted&&!blocked()?'granted':'denied',ad_storage:ads&&!blocked()?'granted':'denied',ad_user_data:ads&&!blocked()?'granted':'denied',ad_personalization:'denied'}}
@@ -43,9 +45,9 @@ function start(){
   }
   w.gtag('consent','update',consentState());
   if(!gtmLoaded&&d.getElementById('angel-gtm-container'))gtmLoaded=true;
-  if(ads&&!blocked()&&!gtmLoaded){
+  if(ads&&!blocked()&&!gtmLoaded&&/^GTM-[A-Z0-9]+$/.test(containerId)){
     w.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});
-    var gtm=d.createElement('script');gtm.id='angel-gtm-container';gtm.async=true;gtm.src='https://www.googletagmanager.com/gtm.js?id=GTM-P3CT62R';
+    var gtm=d.createElement('script');gtm.id='angel-gtm-container';gtm.async=true;gtm.src='https://www.googletagmanager.com/gtm.js?id='+encodeURIComponent(containerId);
     gtmLoaded=true;gtm.onerror=function(){gtmLoaded=false;gtm.remove()};d.head.appendChild(gtm);
   }
   if(valid&&accepted&&!blocked()&&!tagLoaded){
@@ -64,7 +66,7 @@ function setChoice(value){
 }
 function preferences(){
   var footer=d.querySelector('[data-measurement-settings]')||d.querySelector('footer')||d.querySelector('main')||d.body;
-  var wrap=d.createElement('div');wrap.style.cssText='padding:4px 0;text-align:center;background:transparent;color:#17394a;font:14px/1.5 Arial,sans-serif';
+  var wrap=d.createElement('div');wrap.id='angel-measurement-settings';wrap.style.cssText='padding:4px 0;text-align:center;background:transparent;color:#17394a;font:14px/1.5 Arial,sans-serif';
   var open=d.createElement('button');open.type='button';open.textContent='Privacy & measurement settings';open.style.cssText='background:transparent;color:#17394a;border:0;text-decoration:underline;cursor:pointer;padding:10px;font:inherit;min-height:44px';
   var panel=d.createElement('dialog');panel.style.cssText='width:min(440px,calc(100% - 32px));box-sizing:border-box;border:1px solid #b8cbd2;border-radius:10px;padding:22px;color:#17394a;background:#fff;font:16px/1.5 Arial,sans-serif';
   panel.setAttribute('aria-label','Privacy settings');
@@ -80,7 +82,7 @@ function preferences(){
 function init(){
   accepted=valid&&choice()==='granted'&&!blocked();ads=adChoice()==='granted'&&!blocked();
   w['ga-disable-'+id]=!accepted;
-  start();preferences();
+  start();if(!d.getElementById('angel-measurement-settings'))preferences();
   w.addEventListener('storage',function(e){if(e.key===key||e.key===adKey||e.key===null){accepted=valid&&choice()==='granted'&&!blocked();ads=adChoice()==='granted'&&!blocked();w['ga-disable-'+id]=!accepted;start();}});
   d.addEventListener('click',function(e){
     var anchor=e.target&&e.target.closest?e.target.closest('a[href]'):null;
@@ -102,7 +104,7 @@ function init(){
     }
   },true);
 }
-w.AngelAnalytics={adEvent:adEvent,track:track,consent:setChoice,isEnabled:function(){return valid&&accepted},configured:valid,
+w.AngelAnalytics={version:'v82',adEvent:adEvent,track:track,consent:setChoice,isEnabled:function(){return valid&&accepted},configured:valid,
   requiredEvents:analyticsEvents.slice()};
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })(window,document);
