@@ -77,7 +77,7 @@ function loadModel(){
 }
 function eventPayload(type,firstSession){
   return JSON.stringify({
-    event:type,path:path(),campaign:campaign,source:source,medium:medium,adAccount:['a','b','c'].includes(qp.get('px'))?qp.get('px'):(w.location.pathname==='/ipo-community.html'&&!qp.has('px')?'a':'unknown'),
+    event:type,path:path(),campaign:campaign,source:source,medium:medium,adAccount:w.AngelMeta?.account||(['a','b','c'].includes(qp.get('px'))?qp.get('px'):'unknown'),
     firstSession:firstSession,device:device.device,os:device.os,model:device.model
   });
 }
