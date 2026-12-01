@@ -40,13 +40,26 @@ function visit(dir){
     // Rewrite legacy public CTAs to our controlled Cloudflare /join entry.
     // Admission enforcement is deliberately disabled until the rollout is tested.
     const original=s;
+    // Declare the public Google container in the document head. Default-denied
+    // consent must precede any Google request. Respect browser privacy signals.
+    if(!s.includes('angel-google-bootstrap')){
+      const bootstrap=`<script id="angel-google-bootstrap">
+window.dataLayer=window.dataLayer||[];
+window.gtag=window.gtag||function(){window.dataLayer.push(arguments)};
+window.gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+window.__angelConsentInitialized=true;
+</script>
+<script id="angel-google-container" type="text/plain" data-src="https://www.googletagmanager.com/gtm.js?id=GTM-P3CT62R"></script>`;
+      s=s.replace(/<head(?:\\s[^>]*)?>/i,m=>m+'\\n'+bootstrap+'\\n');
+    }
+
     s=s.replace(/<script\b[^>]*src=["'][^"']*ipo-invite-popup\.js(?:\?[^"']*)?["'][^>]*><\/script>/gi,'');
     if(!['ipo-community.html','ipo-instant-join.html','nifty-community.html'].includes(entry.name)){
     s=s.replace(/<\/body\s*>/i,'<script src="'+uiPrefix+'ipo-invite-popup.js?v=20261128-v7" defer></script></body>');
     }
     s=s.replace(/<script\b[^>]*src=["'][^"']*campaign-attribution-v7\.js(?:\?[^"']*)?["'][^>]*><\/script>/gi,'');
     s=s.replace(/<\/head\s*>/i,'<script src="'+uiPrefix+'campaign-attribution-v7.js?v=2"></script></head>');
-    s=s.replace(/ga4-analytics\.js(?:\?[^"']*)?(?=["'])/g,'ga4-analytics.js?v=20261201-v70');
+    s=s.replace(/ga4-analytics\.js(?:\?[^"']*)?(?=["'])/g,'ga4-analytics.js?v=20261201-v71');
     s=s.replace(/href=(["'])https:\/\/cc\.stockscode\.click\/?\1/gi,
        'href="https://angel-research-conversion-v31.majian901104.workers.dev/join" data-conversion-join');
     if(/src=["'][^"']*ga4-analytics\.js(?:\?[^"']*)?["']/i.test(s)){
@@ -59,7 +72,7 @@ function visit(dir){
     const scripts='<script src="'+prefix+'conversion-config.js" defer></script>\n'
        +'<script src="'+prefix+'link-entry-v34.js" defer></script>\n'
        +'<script src="'+prefix+'ga4-config.js" defer></script>\n'
-       +'<script src="'+prefix+'ga4-analytics.js?v=20261201-v70" defer></script>\n'
+       +'<script src="'+prefix+'ga4-analytics.js?v=20261201-v71" defer></script>\n'
        +'<script src="'+prefix+'conversion-tracker.js?v=20261201-v61" defer></script>\n';
     s=s.replace(/<\/head\s*>/i,scripts+'</head>');
     if(/href=(["'])https:\/\/cc\.stockscode\.click\/?\1/i.test(s))throw new Error('Legacy CTA remained in '+full);
