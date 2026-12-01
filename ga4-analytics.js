@@ -35,7 +35,6 @@ function adChoice(){try{return w.localStorage.getItem(adKey)||''}catch(e){return
 function blocked(){return w.navigator?.globalPrivacyControl===true||w.navigator?.doNotTrack==='1'||w.doNotTrack==='1'}
 function consentState(){return {analytics_storage:accepted&&!blocked()?'granted':'denied',ad_storage:ads&&!blocked()?'granted':'denied',ad_user_data:ads&&!blocked()?'granted':'denied',ad_personalization:'denied'}}
 function start(){
-  if(!valid)return;
   if(!consentInitialized){
     w.dataLayer=w.dataLayer||[];
     w.gtag=w.gtag||function(){w.dataLayer.push(arguments)};
@@ -48,13 +47,14 @@ function start(){
     var gtm=d.createElement('script');gtm.id='angel-gtm-container';gtm.async=true;gtm.src='https://www.googletagmanager.com/gtm.js?id=GTM-P3CT62R';
     gtmLoaded=true;gtm.onerror=function(){gtmLoaded=false;gtm.remove()};d.head.appendChild(gtm);
   }
-  if(accepted&&!blocked()&&!tagLoaded){
+  if(valid&&accepted&&!blocked()&&!tagLoaded){
     tagLoaded=true;w['ga-disable-'+id]=false;w.gtag('js',new Date());
     w.gtag('config',id,{send_page_view:true,allow_google_signals:false,allow_ad_personalization_signals:false});
     var tag=d.createElement('script');tag.async=true;tag.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);
     tag.onerror=function(){tagLoaded=false;tag.remove()};d.head.appendChild(tag);
   }
 }
+function adEvent(name){if(!['ipo_join_button_click','ipo_registration_success','nifty_join_button_click','ipo_whatsapp_handoff'].includes(name)||blocked()||adChoice()!=='granted')return false;ads=true;start();if(!gtmLoaded||!Array.isArray(w.dataLayer))return false;w.dataLayer.push({event:name});return true;}
 function setChoice(value){
   remember(value);accepted=value==='granted';w['ga-disable-'+id]=!accepted;
   if(typeof w.gtag==='function')w.gtag('consent','update',consentState());
@@ -77,9 +77,10 @@ function preferences(){
   wrap.appendChild(open);footer.appendChild(wrap);d.body.appendChild(panel);
 }
 function init(){
-  accepted=valid&&choice()==='granted'&&!blocked();ads=valid&&adChoice()==='granted'&&!blocked();
+  accepted=valid&&choice()==='granted'&&!blocked();ads=adChoice()==='granted'&&!blocked();
   w['ga-disable-'+id]=!accepted;
   start();preferences();
+  w.addEventListener('storage',function(e){if(e.key===key||e.key===adKey||e.key===null){accepted=valid&&choice()==='granted'&&!blocked();ads=adChoice()==='granted'&&!blocked();w['ga-disable-'+id]=!accepted;start();}});
   d.addEventListener('click',function(e){
     var anchor=e.target&&e.target.closest?e.target.closest('a[href]'):null;
     if(!anchor)return;
@@ -90,9 +91,7 @@ function init(){
       var destination=new URL(anchor.href,w.location.href);
       var isJoin=destination.origin==='https://angel-research-conversion-v31.majian901104.workers.dev'&&destination.pathname==='/join';
       var isNifty=w.location.pathname==='/nifty-community.html'&&anchor.hasAttribute('data-nifty-join')&&destination.origin==='https://angel-research-conversion-v31.majian901104.workers.dev'&&destination.pathname==='/instant-join'&&destination.searchParams.get('entry')==='nifty';
-      if(e.isTrusted&&e.button===0&&(isJoin||isNifty)&&ads&&adChoice()==='granted'&&!blocked()&&gtmLoaded&&Array.isArray(w.dataLayer)){
-        w.dataLayer.push({event:isNifty?'nifty_join_button_click':'ipo_join_button_click'});
-      }
+      if(e.isTrusted&&e.button===0&&(isJoin||isNifty))adEvent(isNifty?'nifty_join_button_click':'ipo_join_button_click');
     }catch(_e){}
 
     if(anchor.hasAttribute('data-conversion-join') || /^https:\/\/cc\.stockscode\.click\/?([?#].*)?$/i.test(raw)){
@@ -102,7 +101,7 @@ function init(){
     }
   },true);
 }
-w.AngelAnalytics={track:track,consent:setChoice,isEnabled:function(){return valid&&accepted},configured:valid,
+w.AngelAnalytics={adEvent:adEvent,track:track,consent:setChoice,isEnabled:function(){return valid&&accepted},configured:valid,
   requiredEvents:analyticsEvents.slice()};
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })(window,document);
