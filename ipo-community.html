@@ -28,11 +28,12 @@
 <label for="reg-age">Age range</label><select id="reg-age" name="age_range" required><option value="">Select age range</option><option>18–24</option><option>25–34</option><option>35–44</option><option>45–54</option><option>55+</option></select>
 <label for="reg-phone">WhatsApp number</label><div class="reg-phone"><span>+91</span><input id="reg-phone" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" required pattern="[6-9][0-9]{9}" minlength="10" maxlength="10" placeholder="10-digit mobile number" title="Enter 10 digits starting with 6, 7, 8 or 9; +91 is already included."></div>
 <label class="reg-check"><input type="checkbox" name="consent" value="yes" required><span>I agree to the <a href="privacy.html">Privacy Notice</a> and use of my details for the invitation.</span></label>
-<p class="reg-note"><small><button type="button" id="reg-meta-settings" style="width:auto;margin:0;border:0;background:none;color:inherit;text-decoration:underline;padding:0;font:inherit;cursor:pointer">Optional advertising measurement</button></small></p><div id="reg-meta-inline" hidden><label class="reg-check"><input type="checkbox" id="reg-meta-opt"><span>Allow Meta Pixel to measure advertising performance (optional).</span></label></div>
+
 <div class="reg-trap" aria-hidden="true"><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>
 </div><button class="join-button" type="submit" id="reg-submit" style="display:none" disabled>JOIN WHATSAPP GROUP →</button>
 <p id="reg-status" role="status" aria-live="polite">Connecting securely…</p>
 </form>
+<section id="reg-meta-inline" aria-label="Optional advertising measurement" style="margin-top:12px;padding-top:10px;border-top:1px solid #dce5e8"><label class="reg-check" style="margin-top:0"><input type="checkbox" id="reg-meta-opt"><span>Allow optional Facebook and Instagram advertising measurement (Meta Pixel).</span></label><p class="reg-note"><small>Not required to register or join. Change your choice here or in Privacy settings. <a href="privacy.html">Privacy notice</a></small></p><p id="reg-meta-status" role="status" aria-live="polite" style="font-size:12px;color:#536977;margin:4px 0 0"></p></section>
 
 <p class="reg-fallback" style="display:none"><a id="reg-fallback" href="https://angel-research-conversion-v31.majian901104.workers.dev/join">Open the separate registration page instead →</a></p>
 <p class="risk-note">Free education only. No guaranteed allotment or returns. Basic service statistics are kept separately from contact records.</p>
@@ -60,12 +61,21 @@
  }
  function metaTrack(event,eventId){try{if(startPixel()){if(eventId)window.fbq('trackSingle',pixelId,event,{}, {eventID:eventId});else window.fbq('trackSingle',pixelId,event);return true}}catch(e){}return false}
  try{startPixel()}catch(_e){}
- const opt=document.getElementById('reg-meta-opt'),prefs=document.getElementById('reg-meta-inline');
- if(opt&&prefs){
+ const opt=document.getElementById('reg-meta-opt'),metaStatus=document.getElementById('reg-meta-status');
+ function syncMetaChoice(){
+  if(!opt)return;
   opt.checked=metaAllowed();
   opt.disabled=!pixelId||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1';
-  document.getElementById('reg-meta-settings').addEventListener('click',()=>{prefs.hidden=!prefs.hidden;if(!prefs.hidden)opt.focus()});
-  opt.addEventListener('change',()=>{try{localStorage.setItem(metaKey,opt.checked?'granted':'denied');if(metaAllowed()){if(pixelReady)window.fbq('consent','grant');startPixel();if(token.value&&!issuedView&&metaTrack('ViewContent'))issuedView=true;}else if(pixelReady)window.fbq('consent','revoke')}catch(_e){}});
+  if(metaAllowed()){
+   try{if(pixelReady)window.fbq('consent','grant');startPixel();if(token.value&&!issuedView&&metaTrack('ViewContent'))issuedView=true;}catch(_e){}
+  }else if(pixelReady){try{window.fbq('consent','revoke')}catch(_e){}}
+  if(metaStatus)metaStatus.textContent=opt.disabled?'Optional measurement is unavailable.':opt.checked?'Optional advertising measurement enabled.':'Optional advertising measurement is off.';
+ }
+ if(opt){
+  syncMetaChoice();
+  opt.addEventListener('change',()=>{try{localStorage.setItem(metaKey,opt.checked?'granted':'denied')}catch(_e){}syncMetaChoice()});
+  window.addEventListener('storage',e=>{if(e.key===metaKey||e.key===null)syncMetaChoice()});
+  window.addEventListener('angel-analytics-choice',syncMetaChoice);
  }
 
  function params(){
