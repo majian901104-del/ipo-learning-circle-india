@@ -46,7 +46,7 @@ function visit(dir){
     }
     s=s.replace(/<script\b[^>]*src=["'][^"']*campaign-attribution-v7\.js(?:\?[^"']*)?["'][^>]*><\/script>/gi,'');
     s=s.replace(/<\/head\s*>/i,'<script src="'+uiPrefix+'campaign-attribution-v7.js?v=2"></script></head>');
-    s=s.replace(/ga4-analytics\.js(?:\?[^"']*)?(?=["'])/g,'ga4-analytics.js?v=20261201-gtm2');
+    s=s.replace(/ga4-analytics\.js(?:\?[^"']*)?(?=["'])/g,'ga4-analytics.js?v=20261201-privacy3');
     s=s.replace(/href=(["'])https:\/\/cc\.stockscode\.click\/?\1/gi,
        'href="https://angel-research-conversion-v31.majian901104.workers.dev/join" data-conversion-join');
     if(/src=["'][^"']*ga4-analytics\.js(?:\?[^"']*)?["']/i.test(s)){
@@ -59,7 +59,7 @@ function visit(dir){
     const scripts='<script src="'+prefix+'conversion-config.js" defer></script>\n'
        +'<script src="'+prefix+'link-entry-v34.js" defer></script>\n'
        +'<script src="'+prefix+'ga4-config.js" defer></script>\n'
-       +'<script src="'+prefix+'ga4-analytics.js?v=20261201-gtm2" defer></script>\n'
+       +'<script src="'+prefix+'ga4-analytics.js?v=20261201-privacy3" defer></script>\n'
        +'<script src="'+prefix+'conversion-tracker.js?v=20261201-v61" defer></script>\n';
     s=s.replace(/<\/head\s*>/i,scripts+'</head>');
     if(/href=(["'])https:\/\/cc\.stockscode\.click\/?\1/i.test(s))throw new Error('Legacy CTA remained in '+full);
