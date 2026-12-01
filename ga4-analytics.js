@@ -35,7 +35,7 @@ function adChoice(){try{return w.localStorage.getItem(adKey)||''}catch(e){return
 function blocked(){return w.navigator?.globalPrivacyControl===true||w.navigator?.doNotTrack==='1'||w.doNotTrack==='1'}
 function consentState(){return {analytics_storage:accepted&&!blocked()?'granted':'denied',ad_storage:ads&&!blocked()?'granted':'denied',ad_user_data:ads&&!blocked()?'granted':'denied',ad_personalization:'denied'}}
 function start(){
-  if(!valid||blocked()||(!accepted&&!ads))return;
+  if(!valid)return;
   if(!consentInitialized){
     w.dataLayer=w.dataLayer||[];
     w.gtag=w.gtag||function(){w.dataLayer.push(arguments)};
@@ -43,12 +43,12 @@ function start(){
     consentInitialized=true;
   }
   w.gtag('consent','update',consentState());
-  if(ads&&!gtmLoaded){
+  if(ads&&!blocked()&&!gtmLoaded){
     w.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});
     var gtm=d.createElement('script');gtm.id='angel-gtm-container';gtm.async=true;gtm.src='https://www.googletagmanager.com/gtm.js?id=GTM-P3CT62R';
     gtmLoaded=true;gtm.onerror=function(){gtmLoaded=false;gtm.remove()};d.head.appendChild(gtm);
   }
-  if(accepted&&!tagLoaded){
+  if(accepted&&!blocked()&&!tagLoaded){
     tagLoaded=true;w['ga-disable-'+id]=false;w.gtag('js',new Date());
     w.gtag('config',id,{send_page_view:true,allow_google_signals:false,allow_ad_personalization_signals:false});
     var tag=d.createElement('script');tag.async=true;tag.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);
@@ -62,14 +62,14 @@ function setChoice(value){
   try{w.dispatchEvent(new Event('angel-analytics-choice'))}catch(e){}
 }
 function preferences(){
-  var footer=d.querySelector('footer')||d.querySelector('main')||d.body;
-  var wrap=d.createElement('div');wrap.style.cssText='padding:12px 20px;text-align:center;background:#f1f5f5;color:#17394a;font:14px/1.5 Arial,sans-serif';
-  var open=d.createElement('button');open.type='button';open.textContent='Privacy settings';open.style.cssText='background:transparent;color:#17394a;border:0;text-decoration:underline;cursor:pointer;padding:10px;font:inherit;min-height:44px';
+  var footer=d.querySelector('[data-measurement-settings]')||d.querySelector('footer')||d.querySelector('main')||d.body;
+  var wrap=d.createElement('div');wrap.style.cssText='padding:4px 0;text-align:center;background:transparent;color:#17394a;font:14px/1.5 Arial,sans-serif';
+  var open=d.createElement('button');open.type='button';open.textContent='Privacy & measurement settings';open.style.cssText='background:transparent;color:#17394a;border:0;text-decoration:underline;cursor:pointer;padding:10px;font:inherit;min-height:44px';
   var panel=d.createElement('dialog');panel.style.cssText='width:min(440px,calc(100% - 32px));box-sizing:border-box;border:1px solid #b8cbd2;border-radius:10px;padding:22px;color:#17394a;background:#fff;font:16px/1.5 Arial,sans-serif';
   panel.setAttribute('aria-label','Privacy settings');
-  panel.innerHTML='<h2 style="margin-top:0;font-size:23px">Privacy settings</h2><p>Optional measurement is off unless you choose to allow it. You can change your choices at any time.</p><label style="display:block;padding:10px 0"><input type="checkbox" id="ar-consent-analytics"> Website analytics (Google Analytics and optional site measurement)</label><label style="display:block;padding:10px 0"><input type="checkbox" id="ar-consent-ads"> Google Ads conversion measurement (advertising cookies and measurement data; no personalized advertising)</label><label style="display:block;padding:10px 0"><input type="checkbox" id="ar-consent-meta"> Meta advertising measurement (Facebook and Instagram Pixel on the community landing page; optional)</label><p><a href="/privacy.html">Privacy notice</a></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-save style="padding:12px;background:#143d50;color:white;border:0;border-radius:4px;cursor:pointer">Save preferences</button><button type="button" data-reject style="padding:12px;cursor:pointer">Reject all</button><button type="button" data-close style="padding:12px;cursor:pointer">Cancel</button></div><p role="status" data-status></p>';
+  panel.innerHTML='<h2 style="margin-top:0;font-size:23px">Privacy settings</h2><p>Optional measurement does not affect registration or community access. Choose what to allow.</p><label style="display:block;padding:10px 0"><input type="checkbox" id="ar-consent-analytics"> Website analytics (Google Analytics and optional site measurement)</label><label style="display:block;padding:10px 0"><input type="checkbox" id="ar-consent-ads"> Google Ads conversion measurement (advertising cookies and measurement data; no personalized advertising)</label><label style="display:block;padding:10px 0"><input type="checkbox" id="ar-consent-meta"> Meta advertising measurement (Facebook and Instagram Pixel on the community landing page; optional)</label><p><a href="/privacy.html">Privacy notice</a></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-save style="padding:12px;background:#143d50;color:white;border:0;border-radius:4px;cursor:pointer">Save preferences</button><button type="button" data-reject style="padding:12px;cursor:pointer">Reject all</button><button type="button" data-close style="padding:12px;cursor:pointer">Cancel</button></div><p role="status" data-status></p>';
   var an=panel.querySelector('#ar-consent-analytics'),ad=panel.querySelector('#ar-consent-ads'),meta=panel.querySelector('#ar-consent-meta');
-  function apply(a,b,c){if(blocked()){a=false;b=false;c=false}try{w.localStorage.setItem('angelresearch_meta_measurement_v1',c?'granted':'denied')}catch(e){}ads=b;try{w.localStorage.setItem(adKey,b?'granted':'denied')}catch(e){}remember(a?'granted':'denied');accepted=a;w['ga-disable-'+id]=!a;if(typeof w.gtag==='function')w.gtag('consent','update',consentState());panel.close();w.location.reload()}
+  function apply(a,b,c){if(blocked()){a=false;b=false;c=false}try{w.localStorage.setItem('angelresearch_meta_measurement_v1',c?'granted':'denied')}catch(e){}ads=b;try{w.localStorage.setItem(adKey,b?'granted':'denied')}catch(e){}remember(a?'granted':'denied');accepted=a;w['ga-disable-'+id]=!a;if(typeof w.gtag==='function')w.gtag('consent','update',consentState());panel.close();start();try{w.dispatchEvent(new Event('angel-analytics-choice'))}catch(e){}}
   open.addEventListener('click',function(){an.checked=accepted&&!blocked();ad.checked=ads&&!blocked();try{meta.checked=w.localStorage.getItem('angelresearch_meta_measurement_v1')==='granted'&&!blocked()}catch(e){meta.checked=false}an.disabled=ad.disabled=meta.disabled=blocked();panel.querySelector('[data-status]').textContent=blocked()?'Your browser privacy signal disables optional measurement.':'';panel.showModal()});
   panel.querySelector('[data-save]').addEventListener('click',function(){apply(an.checked,ad.checked,meta.checked)});
   panel.querySelector('[data-reject]').addEventListener('click',function(){apply(false,false,false)});
