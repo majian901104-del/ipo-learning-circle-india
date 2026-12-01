@@ -9,9 +9,9 @@ const results=[];
 (async()=>{
 const browser=await chromium.launch({headless:true});
 for(const account of ['a','b']){
- for(const scenario of ['success','invalid','denied','retry','post-failure','privacy-rejected']){
+ for(const scenario of ['success','invalid','denied','retry','post-failure','privacy-rejected','pixel-consent']){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
- let requests=[],events=[],handoff=0,tokenCalls=0,posts=0;
+ let requests=[],events=[],handoff=0,tokenCalls=0,posts=0,pixelLoads=0;
  const page=await ctx.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  if(scenario==='privacy-rejected')await page.addInitScript(()=>localStorage.setItem('angelresearch_ga4_consent_v1','denied'));
@@ -19,17 +19,19 @@ for(const account of ['a','b']){
  const req=route.request(),u=new URL(req.url());
  if(u.origin===origin&&u.pathname==='/ipo-community.html')return route.fulfill({status:200,contentType:'text/html',body:html});
  if(u.origin==='https://chat.whatsapp.com'){handoff++;return route.fulfill({status:200,body:'ISOLATED MOCK HANDOFF'});}
+ if(u.origin==='https://connect.facebook.net'&&u.pathname==='/en_US/fbevents.js'){pixelLoads++;return route.fulfill({status:200,contentType:'application/javascript',body:'/* isolated stub */'});}
  if(u.origin!==worker)return route.abort();
  const headers={'access-control-allow-origin':origin,'content-type':'application/json'};
  if(u.pathname==='/collect'){try{events.push(JSON.parse(req.postData()).event)}catch(e){}return route.fulfill({status:204,headers});}
- if(u.pathname==='/join-token'){tokenCalls++;requests.push({kind:'token',px:u.searchParams.get('px')});if(scenario==='denied')return route.fulfill({status:403,headers,body:JSON.stringify({ok:false,error:'region'})});if(scenario==='retry'&&tokenCalls===1)return route.fulfill({status:503,headers,body:JSON.stringify({ok:false,error:'storage'})});return route.fulfill({status:200,headers,body:JSON.stringify({ok:true,token:'isolated-mock-token'})});}
+ if(u.pathname==='/join-token'){tokenCalls++;requests.push({kind:'token',px:u.searchParams.get('px')});if(scenario==='denied'||scenario==='pixel-consent')return route.fulfill({status:403,headers,body:JSON.stringify({ok:false,error:'region'})});if(scenario==='retry'&&tokenCalls===1)return route.fulfill({status:503,headers,body:JSON.stringify({ok:false,error:'storage'})});return route.fulfill({status:200,headers,body:JSON.stringify({ok:true,token:'isolated-mock-token'})});}
  if(u.pathname==='/join'&&req.method()==='POST'){posts++;const fields=new URLSearchParams(req.postData());requests.push({kind:'post',px:u.searchParams.get('px'),stats:u.searchParams.get('stats'),fields:[...fields.keys()],valid:fields.get('consent')==='yes'&&fields.get('request_token')==='isolated-mock-token'&&fields.get('whatsapp')==='6000000000'});if(scenario==='post-failure'&&posts===1)return route.fulfill({status:503,headers,body:JSON.stringify({ok:false})});return route.fulfill({status:200,headers,body:JSON.stringify({ok:true,registered:true,destination:'https://chat.whatsapp.com/ISOLATEDMOCKONLY'})});}
  return route.abort();
  });
  try{
  await page.goto(origin+'/ipo-community.html'+(account==='b'?'?px=b':''));
  const button=page.locator('#reg-submit');
- if(scenario==='denied'){await button.waitFor({state:'visible'});assert(await button.isDisabled());assert(!(await page.locator('#reg-fields').isVisible()));assert.equal(posts,0);}
+ if(scenario==='pixel-consent'){await button.waitFor({state:'visible'});assert(await button.isDisabled());const opt=page.locator('#reg-meta-opt');assert(await opt.isVisible());assert(!(await opt.isChecked()));assert.equal(pixelLoads,0);await opt.check();await page.waitForFunction(()=>typeof window.fbq==='function');await page.waitForTimeout(150);assert.equal(pixelLoads,1);const calls=await page.evaluate(()=>window.fbq.queue.map(x=>Array.from(x)));const id=account==='a'?'1007713359075189':'1211060431597571';assert(calls.some(x=>x[0]==='init'&&x[1]===id));assert.equal(calls.filter(x=>x[0]==='trackSingle'&&x[1]===id&&x[2]==='PageView').length,1);await opt.uncheck();await opt.check();assert.equal(pixelLoads,1);assert.equal(posts,0);}
+ else if(scenario==='denied'){await button.waitFor({state:'visible'});assert(await button.isDisabled());assert(!(await page.locator('#reg-fields').isVisible()));assert.equal(posts,0);}
  else{
  if(scenario==='retry'){await page.getByRole('button',{name:'RETRY CONNECTION'}).click();assert.equal(tokenCalls,2);}
  await page.locator('#reg-name').waitFor({state:'visible'});
