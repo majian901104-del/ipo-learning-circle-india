@@ -70,7 +70,7 @@ window.AngelGoogleContainerId='GTM-P3CT62R';
     const scripts='<script src="'+prefix+'conversion-config.js" defer></script>\n'
        +'<script src="'+prefix+'link-entry-v34.js" defer></script>\n'
        +'<script src="'+prefix+'ga4-config.js" defer></script>\n'
-       +'<script src="'+prefix+'ga4-analytics.js?v=20261201-v83" defer></script>\n'
+       +'<script src="'+prefix+'ga4-analytics.js?v=20261201-v83rollback" defer></script>\n'
        +'<script src="'+prefix+'conversion-tracker.js?v=20261201-v82" defer></script>\n';
     s=s.replace(/<\/head\s*>/i,scripts+'</head>');
     if(/href=(["'])https:\/\/cc\.stockscode\.click\/?\1/i.test(s))throw new Error('Legacy CTA remained in '+full);
