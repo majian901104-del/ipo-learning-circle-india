@@ -26,7 +26,7 @@
 <input type="hidden" name="request_token" id="ipo-form-token"><div id="reg-fields" style="display:none">
 <label for="reg-name">Full name</label><input id="reg-name" name="full_name" required minlength="2" maxlength="80" autocomplete="name" placeholder="Your full name">
 <label for="reg-age">Age range</label><select id="reg-age" name="age_range" required><option value="">Select age range</option><option>18–24</option><option>25–34</option><option>35–44</option><option>45–54</option><option>55+</option></select>
-<label for="reg-phone">WhatsApp number</label><div class="reg-phone"><span>+91</span><input id="reg-phone" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" required pattern="[6-9][0-9]{9}" minlength="10" maxlength="10" placeholder="10-digit mobile number" title="Enter 10 digits starting with 6, 7, 8 or 9; +91 is already included."></div>
+<label for="reg-phone">WhatsApp number</label><div class="reg-phone"><span>+91</span><input id="reg-phone" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel" required pattern="[6-9][0-9]{9}" maxlength="24" placeholder="10 digits or +91 number" aria-describedby="reg-phone-help" title="Enter an Indian mobile number."></div><small id="reg-phone-help">10 digits, with or without +91. Spaces and hyphens are accepted.</small>
 <label class="reg-check"><input type="checkbox" name="consent" value="yes" required><span>I agree to the <a href="privacy.html">Privacy Notice</a> and use of my details for the invitation.</span></label>
 
 <div class="reg-trap" aria-hidden="true"><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -98,16 +98,24 @@
   }catch(_e){}
  }
  for(const name of ['reg-name','reg-age','reg-phone'])document.getElementById(name)?.addEventListener('input',()=>diagnose('community_form_start'));
- form.addEventListener('invalid',e=>{if(e.target!==opt){diagnose('community_client_invalid');status.textContent='Please complete the highlighted required field before continuing.'}},true);
+ const phone=document.getElementById('reg-phone');
+ function normalizePhone(){const raw=phone.value.trim().replace(/[\s()-]/g,'');let value=raw;if(/^\+91[0-9]{10}$/.test(raw))value=raw.slice(3);else if(/^91[0-9]{10}$/.test(raw))value=raw.slice(2);else if(/^0[0-9]{10}$/.test(raw))value=raw.slice(1);phone.value=value;}
+ phone.addEventListener('blur',normalizePhone);
+ const errors={full_name:['name','Enter your full name (at least 2 characters).'],age_range:['age','Select your age range.'],whatsapp:['phone','Enter a valid 10-digit Indian mobile number, starting with 6, 7, 8 or 9.'],consent:['consent','Confirm the Privacy Notice to request your invitation.']};
+ let firstInvalid=false;
+ form.addEventListener('invalid',e=>{const detail=errors[e.target.name];if(!detail)return;diagnose('community_client_invalid');diagnose('community_invalid_'+detail[0]);if(!firstInvalid){firstInvalid=true;status.textContent=detail[1];setTimeout(()=>{firstInvalid=false},0)}},true);
+ form.addEventListener('keydown',e=>{if(e.key==='Enter')normalizePhone()},true);
+ button.addEventListener('click',normalizePhone,true);
+ async function loadToken(q){for(let attempt=0;attempt<2;attempt++){try{const r=await timedFetch(base+'/join-token?'+q,{credentials:'omit',cache:'no-store',mode:'cors'},8000);let data;try{data=await r.json()}catch(e){throw Object.assign(Error('response'),{kind:'response',retry:r.status>=500})}if(!r.ok||!data.ok||!data.token){const code=data.error||'unavailable';throw Object.assign(Error(code),{kind:code,retry:r.status>=500&&code!=='group_unavailable'})}return data;}catch(e){const kind=e.kind||(e.name==='AbortError'?'timeout':'connection');const category=['region','network','network_unverified','group_unavailable','storage','timeout','connection','response'].includes(kind)?kind:'other';if(!['region','network','network_unverified'].includes(category))diagnose('community_prepare_'+category);if(attempt===0&&(e.retry===true||!e.kind)){diagnose('community_prepare_retry');status.textContent='Connection interrupted. Retrying securely…';await new Promise(resolve=>setTimeout(resolve,500));continue}throw Object.assign(e,{kind});}}}
+
  function timedFetch(url,options,ms){if(typeof AbortController!=='function')return fetch(url,options);const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),ms);return fetch(url,{...options,signal:controller.signal}).finally(()=>clearTimeout(timer))}
  function prepare(){
   if(pending)return pending;
   const q=params();form.action=base+'/join?'+q;fallback.href=form.action;
   button.disabled=true;regionDenied=false;groupUnavailable=false;token.value='';fields.style.display='none';button.style.display='none';fallback.parentElement.style.display='none';status.textContent='Checking registration availability…';
-  pending=timedFetch(base+'/join-token?'+q,{credentials:'omit',cache:'no-store',mode:'cors'},8000).then(async r=>{
-   const data=await r.json();if(!r.ok||!data.ok||!data.token){regionDenied=['region','network','network_unverified'].includes(data.error);groupUnavailable=data.error==='group_unavailable';throw Error(data.error||'unavailable')}
+  pending=loadToken(q).then(data=>{
    token.value=data.token;issued=Date.now();fields.style.display='';button.style.display='';fallback.parentElement.style.display='';button.disabled=false;button.textContent='JOIN WHATSAPP GROUP →';status.textContent='';requestAnimationFrame(()=>{if(fields.getClientRects().length&&button.getClientRects().length)diagnose('community_form_visible')});if(!issuedView&&metaTrack('ViewContent'))issuedView=true;return true;
-  }).catch(()=>{if(!regionDenied)diagnose('community_prepare_failed',false);status.textContent=regionDenied?'Registration is available on eligible local Indian networks only. You can still explore our public research below.':groupUnavailable?'The community invitation is temporarily unavailable. Please retry later.':'Connection unavailable. Retry or open the separate registration page below.';button.disabled=regionDenied;button.style.display='';fallback.parentElement.style.display=regionDenied||groupUnavailable?'none':'';button.textContent=regionDenied?'REGISTRATION UNAVAILABLE':'RETRY CONNECTION →';return false}).finally(()=>{pending=null});
+  }).catch(e=>{regionDenied=['region','network','network_unverified'].includes(e.kind);groupUnavailable=e.kind==='group_unavailable';if(!regionDenied)diagnose('community_prepare_failed',false);status.textContent=regionDenied?'Registration is available on eligible local Indian networks only. You can still explore our public research below.':groupUnavailable?'The community invitation is temporarily unavailable. Please retry later.':'Connection unavailable. Retry or open the separate registration page below.';button.disabled=regionDenied;button.style.display='';fallback.parentElement.style.display=regionDenied||groupUnavailable?'none':'';button.textContent=regionDenied?'REGISTRATION UNAVAILABLE':'RETRY CONNECTION →';return false}).finally(()=>{pending=null});
   return pending;
  }
  button.addEventListener('click',e=>{if(!token.value||regionDenied){e.preventDefault();prepare();return}diagnose('community_submit_click')});
