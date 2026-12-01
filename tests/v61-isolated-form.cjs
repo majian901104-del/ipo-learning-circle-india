@@ -9,7 +9,7 @@ const results=[];
 (async()=>{
 const browser=await chromium.launch({headless:true});
 for(const account of ['a','b']){
- for(const scenario of ['success','invalid','denied','retry','post-failure','privacy-rejected','pixel-consent']){
+ for(const scenario of ['success','invalid','denied','retry','post-failure','privacy-rejected','pixel-consent','phone-format','phone-invalid']){
  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  let requests=[],events=[],handoff=0,tokenCalls=0,posts=0,pixelLoads=0;
  const page=await ctx.newPage(),errors=[];
@@ -33,17 +33,18 @@ for(const account of ['a','b']){
  if(scenario==='pixel-consent'){await button.waitFor({state:'visible'});assert(await button.isDisabled());const opt=page.locator('#reg-meta-opt');assert(await opt.isVisible());assert(!(await opt.isChecked()));assert.equal(pixelLoads,0);await opt.check();await page.waitForFunction(()=>typeof window.fbq==='function');await page.waitForTimeout(150);assert.equal(pixelLoads,1);const calls=await page.evaluate(()=>window.fbq.queue.map(x=>Array.from(x)));const id=account==='a'?'1007713359075189':'1211060431597571';assert(calls.some(x=>x[0]==='init'&&x[1]===id));assert.equal(calls.filter(x=>x[0]==='trackSingle'&&x[1]===id&&x[2]==='PageView').length,1);await opt.uncheck();await opt.check();assert.equal(pixelLoads,1);assert.equal(posts,0);}
  else if(scenario==='denied'){await button.waitFor({state:'visible'});assert(await button.isDisabled());assert(!(await page.locator('#reg-fields').isVisible()));assert.equal(posts,0);}
  else{
- if(scenario==='retry'){await page.getByRole('button',{name:'RETRY CONNECTION'}).click();assert.equal(tokenCalls,2);}
+ if(scenario==='retry'){await page.locator('#reg-name').waitFor({state:'visible'});assert.equal(tokenCalls,2);assert(events.includes('community_prepare_retry'));}
  await page.locator('#reg-name').waitFor({state:'visible'});
  assert(await button.isEnabled());
- if(scenario==='invalid'){await button.click();await page.waitForTimeout(150);assert.equal(posts,0);assert.match(await page.locator('#reg-status').innerText(),/required field/);assert(events.includes('community_client_invalid'));}
+ if(scenario==='invalid'){await button.click();await page.waitForTimeout(150);assert.equal(posts,0);assert.match(await page.locator('#reg-status').innerText(),/Enter your full name/);assert(events.includes('community_client_invalid'));}
  else{
  await page.locator('#reg-name').fill('Isolated QA');
  await page.locator('#reg-age').selectOption({label:'35–44'});
- await page.locator('#reg-phone').fill('6000000000');
+ await page.locator('#reg-phone').fill(scenario==='phone-format'?'+91 60000-00000':scenario==='phone-invalid'?'12345':'6000000000');
  await page.locator('input[name="consent"]').check();
  await button.click();
- if(scenario==='post-failure'){await page.getByRole('button',{name:'CONTINUE REGISTRATION'}).waitFor();assert.equal(posts,1);assert.equal(await page.locator('#reg-phone').inputValue(),'6000000000');}
+ if(scenario==='phone-invalid'){await page.waitForTimeout(150);assert.equal(posts,0);assert(events.includes('community_invalid_phone'));assert.match(await page.locator('#reg-status').innerText(),/valid 10-digit/);}
+ else if(scenario==='post-failure'){await page.getByRole('button',{name:'CONTINUE REGISTRATION'}).waitFor();assert.equal(posts,1);assert.equal(await page.locator('#reg-phone').inputValue(),'6000000000');}
  else{await page.waitForURL('https://chat.whatsapp.com/**',{timeout:6000});assert.equal(handoff,1);assert.equal(posts,1);assert(requests.find(r=>r.kind==='post').valid);}
  }
  }
