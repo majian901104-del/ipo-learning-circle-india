@@ -144,7 +144,8 @@ export default {
     let dest;try{dest=new URL(destination)}catch(_e){}
     if(!dest||dest.protocol!=='https:'||dest.hostname!=='chat.whatsapp.com'||dest.username||dest.password||dest.port)return reply('Community invitation temporarily unavailable. Please return and try again.',503,{...headers,'Content-Type':'text/plain; charset=utf-8'});
     if(url.searchParams.get('stats')!=='0'){
-      const task=record(env,request,'join_click',{path:'/instant-join',source:url.searchParams.get('s'),campaign:url.searchParams.get('c'),medium:'instant_form',adAccount:url.searchParams.get('px')}).catch(()=>false);
+      const nifty=url.searchParams.get('entry')==='nifty';
+      const task=record(env,request,'join_click',{path:nifty?'/nifty-community.html':'/instant-join',source:url.searchParams.get('s'),campaign:url.searchParams.get('c'),medium:nifty?url.searchParams.get('m'):'instant_form',adAccount:url.searchParams.get('px')}).catch(()=>false);
       if(ctx?.waitUntil)ctx.waitUntil(task);
     }
     return reply(null,302,{...headers,Location:dest.href});
