@@ -48,9 +48,15 @@ window.dataLayer=window.dataLayer||[];
 window.gtag=window.gtag||function(){window.dataLayer.push(arguments)};
 window.gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
 window.__angelConsentInitialized=true;
+window.AngelGoogleContainerId='GTM-P3CT62R';
+try{if(navigator.globalPrivacyControl!==true&&navigator.doNotTrack!=='1'&&window.doNotTrack!=='1'&&localStorage.getItem('angelresearch_ads_measurement_v1')==='granted'){
+window.gtag('consent','update',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'denied'});
+window.dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});
+var tag=document.createElement('script');tag.id='angel-gtm-container';tag.async=true;tag.src='https://www.googletagmanager.com/gtm.js?id='+window.AngelGoogleContainerId;tag.onerror=function(){tag.remove()};document.head.appendChild(tag);
+}}catch(e){}
 </script>
-<script id="angel-google-container" type="text/plain" data-src="https://www.googletagmanager.com/gtm.js?id=GTM-P3CT62R"></script>`;
-      s=s.replace(/<head(?:\\s[^>]*)?>/i,m=>m+'\\n'+bootstrap+'\\n');
+`;
+      s=s.replace(/<head(?:\s[^>]*)?>/i,m=>m+'\n'+bootstrap+'\n');
     }
 
     s=s.replace(/<script\b[^>]*src=["'][^"']*ipo-invite-popup\.js(?:\?[^"']*)?["'][^>]*><\/script>/gi,'');
@@ -59,7 +65,7 @@ window.__angelConsentInitialized=true;
     }
     s=s.replace(/<script\b[^>]*src=["'][^"']*campaign-attribution-v7\.js(?:\?[^"']*)?["'][^>]*><\/script>/gi,'');
     s=s.replace(/<\/head\s*>/i,'<script src="'+uiPrefix+'campaign-attribution-v7.js?v=2"></script></head>');
-    s=s.replace(/ga4-analytics\.js(?:\?[^"']*)?(?=["'])/g,'ga4-analytics.js?v=20261201-v71');
+    s=s.replace(/ga4-analytics\.js(?:\?[^"']*)?(?=["'])/g,'ga4-analytics.js?v=20261201-v80');
     s=s.replace(/href=(["'])https:\/\/cc\.stockscode\.click\/?\1/gi,
        'href="https://angel-research-conversion-v31.majian901104.workers.dev/join" data-conversion-join');
     if(/src=["'][^"']*ga4-analytics\.js(?:\?[^"']*)?["']/i.test(s)){
@@ -72,7 +78,7 @@ window.__angelConsentInitialized=true;
     const scripts='<script src="'+prefix+'conversion-config.js" defer></script>\n'
        +'<script src="'+prefix+'link-entry-v34.js" defer></script>\n'
        +'<script src="'+prefix+'ga4-config.js" defer></script>\n'
-       +'<script src="'+prefix+'ga4-analytics.js?v=20261201-v71" defer></script>\n'
+       +'<script src="'+prefix+'ga4-analytics.js?v=20261201-v80" defer></script>\n'
        +'<script src="'+prefix+'conversion-tracker.js?v=20261201-v61" defer></script>\n';
     s=s.replace(/<\/head\s*>/i,scripts+'</head>');
     if(/href=(["'])https:\/\/cc\.stockscode\.click\/?\1/i.test(s))throw new Error('Legacy CTA remained in '+full);
