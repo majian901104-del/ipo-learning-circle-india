@@ -25,7 +25,7 @@ function params(){
   };
 }
 function track(eventName,properties){
-  if(!accepted||!valid||w.navigator?.globalPrivacyControl===true||w.navigator?.doNotTrack==='1'||typeof w.gtag!=='function')return false;
+  if(!accepted||!valid||blocked()||typeof w.gtag!=='function')return false;
   if(!/^[a-z][a-z0-9_]{1,38}$/.test(eventName))return false;
   // No user names, phone numbers, emails, text input, full URLs or referral query strings.
   var safe=Object.assign(params(),properties||{});
@@ -57,7 +57,7 @@ function start(){
     tag.onerror=function(){tagLoaded=false;tag.remove()};d.head.appendChild(tag);
   }
 }
-function adEvent(name){if(!['ipo_join_button_click','ipo_registration_success','nifty_join_button_click','ipo_whatsapp_handoff'].includes(name)||blocked()||adChoice()!=='granted')return false;ads=true;start();if(!gtmLoaded||!Array.isArray(w.dataLayer))return false;w.dataLayer.push({event:name});return true;}
+function adEvent(name){if(!['ipo_join_button_click','ipo_registration_success','nifty_join_button_click','ipo_whatsapp_handoff','research_form_button_click','research_form_success','instant_join_button_click'].includes(name)||blocked()||adChoice()!=='granted')return false;ads=true;start();if(!gtmLoaded||!Array.isArray(w.dataLayer))return false;var payload={event:name};if(name.startsWith('research_form_'))payload.form_type='research_updates';w.dataLayer.push(payload);return true;}
 function setChoice(value){
   remember(value);accepted=value==='granted';w['ga-disable-'+id]=!accepted;
   if(typeof w.gtag==='function')w.gtag('consent','update',consentState());
@@ -94,7 +94,8 @@ function init(){
       var destination=new URL(anchor.href,w.location.href);
       var isJoin=destination.origin==='https://angel-research-conversion-v31.majian901104.workers.dev'&&destination.pathname==='/join';
       var isNifty=w.location.pathname==='/nifty-community.html'&&anchor.hasAttribute('data-nifty-join')&&destination.origin==='https://angel-research-conversion-v31.majian901104.workers.dev'&&destination.pathname==='/instant-join'&&destination.searchParams.get('entry')==='nifty';
-      if(e.isTrusted&&e.button===0&&(isJoin||isNifty))adEvent(isNifty?'nifty_join_button_click':'ipo_join_button_click');
+      var isInstant=w.location.pathname==='/ipo-instant-join.html'&&anchor.id==='join'&&destination.origin==='https://angel-research-conversion-v31.majian901104.workers.dev'&&destination.pathname==='/instant-join';
+      if(e.isTrusted&&e.button===0&&(isJoin||isNifty||isInstant))adEvent(isNifty?'nifty_join_button_click':isInstant?'instant_join_button_click':'ipo_join_button_click');
     }catch(_e){}
 
     if(anchor.hasAttribute('data-conversion-join') || /^https:\/\/cc\.stockscode\.click\/?([?#].*)?$/i.test(raw)){
