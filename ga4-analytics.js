@@ -89,8 +89,9 @@ function init(){
     try{
       var destination=new URL(anchor.href,w.location.href);
       var isJoin=destination.origin==='https://angel-research-conversion-v31.majian901104.workers.dev'&&destination.pathname==='/join';
-      if(e.isTrusted&&e.button===0&&isJoin&&ads&&adChoice()==='granted'&&!blocked()&&gtmLoaded&&Array.isArray(w.dataLayer)){
-        w.dataLayer.push({event:'ipo_join_button_click'});
+      var isNifty=w.location.pathname==='/nifty-community.html'&&anchor.hasAttribute('data-nifty-join')&&destination.origin==='https://angel-research-conversion-v31.majian901104.workers.dev'&&destination.pathname==='/instant-join'&&destination.searchParams.get('entry')==='nifty';
+      if(e.isTrusted&&e.button===0&&(isJoin||isNifty)&&ads&&adChoice()==='granted'&&!blocked()&&gtmLoaded&&Array.isArray(w.dataLayer)){
+        w.dataLayer.push({event:isNifty?'nifty_join_button_click':'ipo_join_button_click'});
       }
     }catch(_e){}
 
