@@ -18,7 +18,7 @@ function visit(dir){
     if(!entry.isFile() || !/\.html$/i.test(entry.name))continue;
     found++;
     // The isolated design preview must never acquire live forms, group links or analytics during publishing.
-    if(['ipo-mobile-preview.html','404.html','link-management.html'].includes(entry.name)){skipped++;continue}
+    if(['ipo-mobile-preview.html','404.html','link-management.html','tracking-qa.html'].includes(entry.name)){skipped++;continue}
     let s=fs.readFileSync(full,'utf8');
     const assetPrefix=path.relative(path.dirname(full),root).replace(/\\/g,'/');
     const uiPrefix=assetPrefix?assetPrefix+'/':'';
@@ -79,7 +79,7 @@ var tag=document.createElement('script');tag.id='angel-gtm-container';tag.async=
        +'<script src="'+prefix+'link-entry-v34.js" defer></script>\n'
        +'<script src="'+prefix+'ga4-config.js" defer></script>\n'
        +'<script src="'+prefix+'ga4-analytics.js?v=20261201-v80" defer></script>\n'
-       +'<script src="'+prefix+'conversion-tracker.js?v=20261201-v61" defer></script>\n';
+       +'<script src="'+prefix+'conversion-tracker.js?v=20261201-v81" defer></script>\n';
     s=s.replace(/<\/head\s*>/i,scripts+'</head>');
     if(/href=(["'])https:\/\/cc\.stockscode\.click\/?\1/i.test(s))throw new Error('Legacy CTA remained in '+full);
     fs.writeFileSync(full,s,'utf8');
