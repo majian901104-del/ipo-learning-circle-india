@@ -1,11 +1,12 @@
 /* Shared Meta measurement; no network requests before optional permission. */
 (function(w,d){
 'use strict';
+if(w.AngelMeta&&w.AngelMeta.version==='v82')return;
 const ids=Object.freeze({a:'1007713359075189',b:'1211060431597571',c:'1660989562192497'});
 const key='angelresearch_meta_measurement_v1',q=new URLSearchParams(w.location.search);
 const source=(q.get('utm_source')||'').toLowerCase();
 const google=/^google(?:_|$)/.test(source)||['gclid','gbraid','wbraid'].some(k=>q.has(k));
-const route=q.has('px')?q.get('px'):google?'unknown':'a';
+const route=q.has('px')?q.get('px'):(google||w.location.pathname==='/ipo-instant-join.html')?'unknown':'a';
 const account=Object.hasOwn(ids,route)?route:'unknown',id=ids[account];
 let ready=false,granted=false;
 function allowed(){try{return !!id&&w.localStorage.getItem(key)==='granted'&&w.navigator.globalPrivacyControl!==true&&w.navigator.doNotTrack!=='1'&&w.doNotTrack!=='1'}catch(e){return false}}
@@ -20,6 +21,7 @@ function sync(){
  ready=true;granted=true;return true;
 }
 function track(event,eventId){try{if(!['ViewContent','Lead','Contact'].includes(event)||!sync())return false;if(eventId)w.fbq('trackSingle',id,event,{}, {eventID:eventId});else w.fbq('trackSingle',id,event);return true}catch(e){return false}}
-w.AngelMeta=Object.freeze({account,allowed,track});
+function trackCustom(event){try{if(event!=='WhatsAppJoin'||!sync())return false;w.fbq('trackSingleCustom',id,event);return true}catch(e){return false}}
+w.AngelMeta=Object.freeze({version:'v82',account,allowed,track,trackCustom});
 w.addEventListener('angel-analytics-choice',sync);w.addEventListener('storage',e=>{if(e.key===key||e.key===null)sync()});try{sync()}catch(e){}
 })(window,document);
