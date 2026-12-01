@@ -238,7 +238,7 @@
 
 
   form.action=base+'/join?'+params();
-  try{if(localStorage.getItem('angelresearch_ads_measurement_v1')==='granted'&&navigator.globalPrivacyControl!==true&&navigator.doNotTrack!=='1'&&window.doNotTrack!=='1'&&Array.isArray(window.dataLayer))window.dataLayer.push({event:'ipo_join_button_click'});}catch(_e){}
+  try{window.AngelAnalytics?.adEvent('ipo_join_button_click')}catch(_e){}
   if(!nativeRetry&&typeof fetch==='function'){
    e.preventDefault();
    submitted=true;button.disabled=true;status.textContent='Submitting securely…';
@@ -259,10 +259,10 @@
     if(!data.ok||typeof data.destination!=='string')throw Error('confirmation');
     const dest=new URL(data.destination);
     if(dest.protocol!=='https:'||dest.hostname!=='chat.whatsapp.com'||dest.username||dest.password)throw Error('destination');
-    if(data.registered===true)metaTrack('Lead',typeof data.leadEventId==='string'?data.leadEventId:undefined);
+    if(data.registered===true){metaTrack('Lead',typeof data.leadEventId==='string'?data.leadEventId:undefined);try{window.AngelAnalytics?.adEvent('ipo_registration_success');window.AngelAnalytics?.track('generate_lead')}catch(_e){}}
     status.textContent='Registration confirmed. Open WhatsApp below.';
     const next=document.createElement('a');next.className='join-button';next.href=dest.href;next.textContent='OPEN WHATSAPP GROUP →';
-    let handoffMeasured=false;function measureHandoff(){if(!handoffMeasured){handoffMeasured=true;diagnose('community_handoff_attempt');metaTrack('Contact')}}
+    let handoffMeasured=false;function measureHandoff(){if(!handoffMeasured){handoffMeasured=true;diagnose('community_handoff_attempt');metaTrack('Contact');try{window.AngelAnalytics?.adEvent('ipo_whatsapp_handoff')}catch(_e){}}}
     next.addEventListener('click',measureHandoff,{once:true});
     form.replaceWith(status,next);
     try{measureHandoff();location.assign(dest.href)}catch(_navigation){}
