@@ -9,7 +9,7 @@ var cfg=w.AngelGA4Config||{};
 var id=typeof cfg.measurementId==='string'?cfg.measurementId.trim().toUpperCase():'';
 var valid=/^G-[A-Z0-9]{6,20}$/.test(id);
 var key=cfg.consentKey||'angelresearch_ga4_consent_v1';
-if(w.AngelAnalytics&&w.AngelAnalytics.version==='v83')return;
+if(w.AngelAnalytics&&w.AngelAnalytics.version==='v82')return;
 var accepted=false,tagLoaded=false;
 var analyticsEvents=['join_community_click','request_updates_click','generate_lead'];
 function choice(){try{return w.localStorage.getItem(key)||''}catch(e){return ''}}
@@ -65,7 +65,6 @@ function setChoice(value){
   try{w.dispatchEvent(new Event('angel-analytics-choice'))}catch(e){}
 }
 function preferences(){
-  // Visible, non-modal first-visit choice; never blocks navigation or forms.
   var footer=d.querySelector('[data-measurement-settings]')||d.querySelector('footer')||d.querySelector('main')||d.body;
   var wrap=d.createElement('div');wrap.id='angel-measurement-settings';wrap.style.cssText='padding:4px 0;text-align:center;background:transparent;color:#17394a;font:14px/1.5 Arial,sans-serif';
   var open=d.createElement('button');open.type='button';open.textContent='Privacy & measurement settings';open.style.cssText='background:transparent;color:#17394a;border:0;text-decoration:underline;cursor:pointer;padding:10px;font:inherit;min-height:44px';
@@ -73,21 +72,12 @@ function preferences(){
   panel.setAttribute('aria-label','Privacy settings');
   panel.innerHTML='<h2 style="margin-top:0;font-size:23px">Privacy settings</h2><p>Optional measurement does not affect registration or community access. Choose what to allow.</p><label style="display:block;padding:10px 0"><input type="checkbox" id="ar-consent-analytics"> Website analytics (Google Analytics and optional site measurement)</label><label style="display:block;padding:10px 0"><input type="checkbox" id="ar-consent-ads"> Google Ads conversion measurement (advertising cookies and measurement data; no personalized advertising)</label><label style="display:block;padding:10px 0"><input type="checkbox" id="ar-consent-meta"> Meta advertising measurement (Facebook and Instagram Pixel on the community landing page; optional)</label><p><a href="/privacy.html">Privacy notice</a></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-save style="padding:12px;background:#143d50;color:white;border:0;border-radius:4px;cursor:pointer">Save preferences</button><button type="button" data-reject style="padding:12px;cursor:pointer">Reject all</button><button type="button" data-close style="padding:12px;cursor:pointer">Cancel</button></div><p role="status" data-status></p>';
   var an=panel.querySelector('#ar-consent-analytics'),ad=panel.querySelector('#ar-consent-ads'),meta=panel.querySelector('#ar-consent-meta');
-  function apply(a,b,c){if(blocked()){a=false;b=false;c=false}try{w.localStorage.setItem('angelresearch_meta_measurement_v1',c?'granted':'denied')}catch(e){}ads=b;try{w.localStorage.setItem(adKey,b?'granted':'denied')}catch(e){}remember(a?'granted':'denied');accepted=a;w['ga-disable-'+id]=!a;if(typeof w.gtag==='function')w.gtag('consent','update',consentState());if(panel.open)panel.close();start();try{w.dispatchEvent(new Event('angel-analytics-choice'))}catch(e){}}
+  function apply(a,b,c){if(blocked()){a=false;b=false;c=false}try{w.localStorage.setItem('angelresearch_meta_measurement_v1',c?'granted':'denied')}catch(e){}ads=b;try{w.localStorage.setItem(adKey,b?'granted':'denied')}catch(e){}remember(a?'granted':'denied');accepted=a;w['ga-disable-'+id]=!a;if(typeof w.gtag==='function')w.gtag('consent','update',consentState());panel.close();start();try{w.dispatchEvent(new Event('angel-analytics-choice'))}catch(e){}}
   open.addEventListener('click',function(){an.checked=accepted&&!blocked();ad.checked=ads&&!blocked();try{meta.checked=w.localStorage.getItem('angelresearch_meta_measurement_v1')==='granted'&&!blocked()}catch(e){meta.checked=false}an.disabled=ad.disabled=meta.disabled=blocked();panel.querySelector('[data-status]').textContent=blocked()?'Your browser privacy signal disables optional measurement.':'';panel.showModal()});
   panel.querySelector('[data-save]').addEventListener('click',function(){apply(an.checked,ad.checked,meta.checked)});
   panel.querySelector('[data-reject]').addEventListener('click',function(){apply(false,false,false)});
   panel.querySelector('[data-close]').addEventListener('click',function(){panel.close()});
   wrap.appendChild(open);footer.appendChild(wrap);d.body.appendChild(panel);
-  var notice=d.createElement('aside');notice.id='angel-measurement-notice';notice.setAttribute('aria-label','Optional measurement preferences');
-  notice.style.cssText='position:fixed;bottom:12px;right:12px;max-width:min(360px,calc(100% - 24px));box-sizing:border-box;background:#fff;color:#17394a;border:1px solid #b8cbd2;border-radius:10px;padding:12px;box-shadow:0 4px 20px #0002;font:14px/1.4 Arial,sans-serif;z-index:1000';
-  notice.innerHTML='<strong>Privacy preferences</strong><p style="margin:6px 0 8px">Optional analytics and advertising measurement help us improve this website. Your choice does not affect community access. <a href="/privacy.html">Privacy notice</a></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-allow style="flex:1;min-height:44px;background:white;color:#17394a;border:1px solid #78909c;border-radius:5px">Allow</button><button type="button" data-deny style="flex:1;min-height:44px;background:white;color:#17394a;border:1px solid #78909c;border-radius:5px">Do not allow</button><button type="button" data-custom style="min-height:44px;background:white;color:#17394a;border:1px solid #78909c;border-radius:5px">Settings</button></div>';
-  function syncNotice(){var known=function(v){return v==='granted'||v==='denied'};var mc='';try{mc=w.localStorage.getItem('angelresearch_meta_measurement_v1')}catch(e){}notice.hidden=blocked()||(known(choice())&&known(adChoice())&&known(mc));}
-  notice.querySelector('[data-allow]').addEventListener('click',function(){apply(true,true,true);syncNotice()});
-  notice.querySelector('[data-deny]').addEventListener('click',function(){apply(false,false,false);syncNotice()});
-  notice.querySelector('[data-custom]').addEventListener('click',function(){open.click()});
-  w.addEventListener('angel-analytics-choice',syncNotice);w.addEventListener('storage',syncNotice);
-  d.body.appendChild(notice);syncNotice();
 }
 function init(){
   accepted=valid&&choice()==='granted'&&!blocked();ads=adChoice()==='granted'&&!blocked();
@@ -115,7 +105,7 @@ function init(){
     }
   },true);
 }
-w.AngelAnalytics={version:'v83',adEvent:adEvent,track:track,consent:setChoice,isEnabled:function(){return valid&&accepted},configured:valid,
+w.AngelAnalytics={version:'v82',adEvent:adEvent,track:track,consent:setChoice,isEnabled:function(){return valid&&accepted},configured:valid,
   requiredEvents:analyticsEvents.slice()};
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })(window,document);
