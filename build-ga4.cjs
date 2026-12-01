@@ -58,13 +58,12 @@ window.AngelGoogleContainerId='GTM-P3CT62R';
     }
     s=s.replace(/<script\b[^>]*src=["'][^"']*campaign-attribution-v7\.js(?:\?[^"']*)?["'][^>]*><\/script>/gi,'');
     s=s.replace(/<\/head\s*>/i,'<script src="'+uiPrefix+'campaign-attribution-v7.js?v=2"></script></head>');
-    s=s.replace(/ga4-analytics\.js(?:\?[^"']*)?(?=["'])/g,'ga4-analytics.js?v=20261201-v82');
+    s=s.replace(/meta-measurement-v8\.js(?:\?[^"']*)?(?=["'])/g,'meta-measurement-v8.js?v=82');
     s=s.replace(/href=(["'])https:\/\/cc\.stockscode\.click\/?\1/gi,
        'href="https://angel-research-conversion-v31.majian901104.workers.dev/join" data-conversion-join');
-    if(/src=["'][^"']*ga4-analytics\.js(?:\?[^"']*)?["']/i.test(s)){
-      if(s!==original)fs.writeFileSync(full,s,'utf8');
-      skipped++;continue
-    }
+    // Rebuild the shared script chain on every build. Older HTML may already
+    // contain some or all of these tags; keep exactly one of each.
+    s=s.replace(/<script\b[^>]*src=["'][^"']*(?:conversion-config|link-entry-v34|ga4-config|ga4-analytics|conversion-tracker)\.js(?:\?[^"']*)?["'][^>]*>\s*<\/script>/gi,'');
     if(!/<\/head\s*>/i.test(s))throw new Error('HTML has no closing head: '+full);
     const rel=path.relative(path.dirname(full),root).replace(/\\/g,'/');
     const prefix=rel?rel+'/':'';
