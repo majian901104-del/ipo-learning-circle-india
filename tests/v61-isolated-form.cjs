@@ -20,7 +20,7 @@ for(const account of ['a','b','c']){
  await ctx.route('**/*',async route=>{
  const req=route.request(),u=new URL(req.url());
  if(u.origin===origin&&u.pathname==='/ipo-community.html')return route.fulfill({status:200,contentType:'text/html',body:html});
- if(u.origin===origin&&['/ga4-config.js','/ga4-analytics.js'].includes(u.pathname))return route.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(u.pathname.slice(1),'utf8')});
+ if(u.origin===origin&&['/ga4-config.js','/ga4-analytics.js','/meta-measurement-v8.js'].includes(u.pathname))return route.fulfill({status:200,contentType:'application/javascript',body:fs.readFileSync(u.pathname.slice(1),'utf8')});
  if(u.origin==='https://chat.whatsapp.com'){handoff++;return route.fulfill({status:200,body:'ISOLATED MOCK HANDOFF'});}
  if(u.origin==='https://www.googletagmanager.com'){googleLoads.push(u.searchParams.get('id'));return route.fulfill({status:200,contentType:'application/javascript',body:'/* isolated Google stub */'});}
  if(u.origin==='https://connect.facebook.net'&&u.pathname==='/en_US/fbevents.js'){pixelLoads++;return route.fulfill({status:200,contentType:'application/javascript',body:'/* isolated stub */'});}
