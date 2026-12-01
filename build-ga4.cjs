@@ -48,7 +48,7 @@ window.dataLayer=window.dataLayer||[];
 window.gtag=window.gtag||function(){window.dataLayer.push(arguments)};
 window.gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
 window.__angelConsentInitialized=true;
-window.AngelGoogleContainerId='GTM-P3CT62R';
+window.AngelGoogleContainerId='GTM-P3CTC62R';
 </script>`;
     s=s.replace(/<head(?:\s[^>]*)?>/i,m=>m+'\n'+bootstrap+'\n');
 
@@ -70,7 +70,7 @@ window.AngelGoogleContainerId='GTM-P3CT62R';
     const scripts='<script src="'+prefix+'conversion-config.js" defer></script>\n'
        +'<script src="'+prefix+'link-entry-v34.js" defer></script>\n'
        +'<script src="'+prefix+'ga4-config.js" defer></script>\n'
-       +'<script src="'+prefix+'ga4-analytics.js?v=20261201-v83rollback" defer></script>\n'
+       +'<script src="'+prefix+'ga4-analytics.js?v=20261201-v84-idfix" defer></script>\n'
        +'<script src="'+prefix+'conversion-tracker.js?v=20261201-v82" defer></script>\n';
     s=s.replace(/<\/head\s*>/i,scripts+'</head>');
     if(/href=(["'])https:\/\/cc\.stockscode\.click\/?\1/i.test(s))throw new Error('Legacy CTA remained in '+full);
