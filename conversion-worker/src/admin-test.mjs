@@ -18,7 +18,7 @@ async function schema(db){
  ]);
 }
 export async function cleanupAdminTest(env){
- try{const db=env.LINK_DB;await schema(db);await db.batch([db.prepare('DELETE FROM admin_test_ticket_v85 WHERE expires<=?').bind(now()),db.prepare('DELETE FROM admin_test_ip_v85 WHERE expires<=?').bind(now()),db.prepare('DELETE FROM admin_test_audit_v85 WHERE at<?').bind(now()-7*86400)])}catch(e){}
+ try{const db=env.LINK_DB;await schema(db);await db.batch([db.prepare('DELETE FROM admin_test_ticket_v85 WHERE expires<=?').bind(now()),db.prepare('DELETE FROM admin_test_ip_v85 WHERE expires<=?').bind(now()),db.prepare('DELETE FROM admin_test_audit_v85 WHERE at<=?').bind(now()-86400)])}catch(e){}
 }
 async function active(db,ip){return ipv4(ip)&&!!await db.prepare('SELECT ip FROM admin_test_ip_v85 WHERE ip=? AND expires>?').bind(ip,now()).first()}
 async function ticketValid(req,db){
@@ -57,8 +57,9 @@ export async function handleAdminTest(req,env){
    return json({ok:true,test:true,registered:true,destination:d.href});
   }
   if(req.method==='GET'){
+   await db.prepare('DELETE FROM admin_test_audit_v85 WHERE at<=?').bind(now()-86400).run();
    const rules=(await db.prepare('SELECT ip,note,expires,updated FROM admin_test_ip_v85 WHERE expires>? ORDER BY updated DESC').bind(now()).all()).results;
-   const audit=(await db.prepare('SELECT action,ip,at FROM admin_test_audit_v85 WHERE at>? ORDER BY id DESC LIMIT 30').bind(now()-7*86400).all()).results;
+   const audit=(await db.prepare('SELECT action,ip,at FROM admin_test_audit_v85 WHERE at>? ORDER BY id DESC LIMIT 30').bind(now()-86400).all()).results;
    return json({ok:true,currentIp:ipv4(ip)?ip:null,rules,audit});
   }
   if(req.method!=='POST')return json({ok:false,error:'method'},405);
