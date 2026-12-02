@@ -104,6 +104,9 @@
 </div><button class="join-button" type="submit" id="reg-submit" style="display:none" disabled>JOIN WHATSAPP GROUP →</button>
 <p id="reg-status" role="status" aria-live="polite">Connecting securely…</p>
 </form>
+<div id="ipo-meta-choice" hidden style="margin:12px 0;padding:10px 12px;border:1px solid #dbe2e3;border-radius:6px;font:13px/1.5 Arial,sans-serif;color:#183443">
+<label style="display:flex;align-items:flex-start;gap:9px;cursor:pointer"><input id="ipo-meta-opt-in" type="checkbox" style="width:18px;height:18px;flex:none;margin:2px 0 0"><span>Allow Meta advertising measurement (optional). Help us measure which Facebook and Instagram ads lead to registrations. This does not affect community access. <a href="privacy.html">Privacy notice</a>.</span></label>
+<small id="ipo-meta-status" role="status" aria-live="polite"></small></div>
 <div data-measurement-settings></div>
 
 <p class="reg-fallback" style="display:none"><a id="reg-fallback" href="https://angel-research-conversion-v31.majian901104.workers.dev/join">Open the separate registration page instead →</a></p>
@@ -171,10 +174,23 @@
  const fields=document.getElementById('reg-fields');
  const base='https://angel-research-conversion-v31.majian901104.workers.dev';
  let issued=0,pending=null,submitted=false,regionDenied=false,nativeRetry=false,groupUnavailable=false;
- const metaKey='angelresearch_meta_measurement_v1';
+ const metaKey='angelresearch_meta_measurement_v1',landingTime=Date.now();
  const pixelRoute=window.AngelMeta?.account||'unknown';
  const metaAllowed=()=>window.AngelMeta?.allowed()===true;
  const metaTrack=(event,eventId)=>window.AngelMeta?.track(event,eventId)===true;
+ const metaBox=document.getElementById('ipo-meta-choice'),metaInput=document.getElementById('ipo-meta-opt-in'),metaStatus=document.getElementById('ipo-meta-status');
+ function refreshInlineMeta(){
+  metaBox.hidden=!['a','b','c'].includes(pixelRoute);
+  const blocked=navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1';
+  metaInput.disabled=blocked;metaInput.checked=metaAllowed();
+  metaStatus.textContent=blocked?'Your browser privacy preference disables optional measurement.':'';
+ }
+ metaInput.addEventListener('change',()=>{
+  try{localStorage.setItem(metaKey,metaInput.checked?'granted':'denied');window.dispatchEvent(new Event('angel-analytics-choice'));}catch(e){metaStatus.textContent='Could not save your preference.';metaInput.checked=metaAllowed();}
+ });
+ window.addEventListener('angel-analytics-choice',refreshInlineMeta);
+ window.addEventListener('storage',e=>{if(e.key===metaKey||e.key===null)refreshInlineMeta()});
+ refreshInlineMeta();
  let issuedView=false;
  function syncMetaChoice(){if(token.value&&!issuedView&&metaTrack('ViewContent'))issuedView=true;}
  window.addEventListener('storage',e=>{if(e.key===metaKey||e.key===null)syncMetaChoice()});
@@ -237,6 +253,10 @@
     if(metaAllowed()){
       body.set('meta_measurement','yes');
       try{for(const [cookie,key] of [['_fbc','meta_fbc'],['_fbp','meta_fbp']]){const v=document.cookie.split('; ').find(x=>x.startsWith(cookie+'='));if(v)body.set(key,decodeURIComponent(v.slice(cookie.length+1)).slice(0,350))}}catch(_e){}
+      if(!body.has('meta_fbc')){
+       const click=new URLSearchParams(location.search).get('fbclid');
+       if(click&&/^[A-Za-z0-9_-]{1,300}$/.test(click))body.set('meta_fbc','fb.1.'+landingTime+'.'+click);
+      }
     }
     if(body.get('metadata_consent')==='yes'&&navigator.globalPrivacyControl!==true&&navigator.doNotTrack!=='1'&&window.doNotTrack!=='1'){
       try{const hints=await Promise.race([navigator.userAgentData?.getHighEntropyValues(['model']),new Promise(resolve=>setTimeout(()=>resolve(null),800))]);if(hints?.model)body.set('device_model',hints.model.slice(0,100))}catch(_e){}
