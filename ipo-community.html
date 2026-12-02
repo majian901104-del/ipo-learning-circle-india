@@ -81,6 +81,9 @@
 .inline-register .ipo-measurement-help{display:block;margin-top:3px;font:400 13px/1.5 Arial,sans-serif;color:#526875}
 .inline-register #ipo-privacy-choice a,.inline-register #ipo-meta-choice a{text-decoration:underline}
 .inline-register #reg-fields[style*="display:none"]~#ipo-privacy-choice,.inline-register #reg-fields[style*="display: none"]~#ipo-privacy-choice{display:none}
+
+.inline-register #ipo-privacy-choice{display:block;font:400 13px/1.5 Arial,sans-serif;margin:8px 0 4px;padding:0;min-height:0;color:#344b58;cursor:auto}
+.inline-register #ipo-privacy-choice a{text-decoration:underline}
 </style>
 <script src="/meta-measurement-v8.js?v=90"></script>
 </head>
@@ -111,8 +114,8 @@
 
 
 <div class="reg-trap" aria-hidden="true"><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>
-</div><button class="join-button" type="submit" id="reg-submit" style="display:none" disabled>JOIN WHATSAPP GROUP →</button>
-<label class="reg-check" id="ipo-privacy-choice"><input type="checkbox" name="consent" value="yes" required><span>I agree to the <a href="privacy.html">Privacy Notice</a> and use of my details for the invitation.</span></label>
+</div><button class="join-button" type="submit" id="reg-submit" aria-describedby="ipo-privacy-choice" style="display:none" disabled>AGREE &amp; JOIN WHATSAPP →</button>
+<p id="ipo-privacy-choice">By selecting Agree &amp; Join WhatsApp, you agree to our <a href="privacy.html">Privacy Notice</a> and the use of your details to process your invitation.</p>
 <p id="reg-status" role="status" aria-live="polite">Connecting securely…</p>
 </form>
 <div id="ipo-meta-choice" hidden>
@@ -247,7 +250,7 @@
   const q=params();form.action=base+'/join?'+q;fallback.href=form.action;
   button.disabled=true;regionDenied=false;groupUnavailable=false;token.value='';fields.style.display='none';button.style.display='none';fallback.parentElement.style.display='none';status.textContent='Checking registration availability…';
   pending=loadToken(q).then(data=>{
-   token.value=data.token;issued=Date.now();fields.style.display='';button.style.display='';fallback.parentElement.style.display='';button.disabled=false;button.textContent='JOIN WHATSAPP GROUP →';status.textContent='';requestAnimationFrame(()=>{if(fields.getClientRects().length&&button.getClientRects().length)diagnose('community_form_visible')});if(!issuedView&&metaTrack('ViewContent'))issuedView=true;return true;
+   token.value=data.token;issued=Date.now();fields.style.display='';button.style.display='';fallback.parentElement.style.display='';button.disabled=false;button.textContent='AGREE & JOIN WHATSAPP →';status.textContent='';requestAnimationFrame(()=>{if(fields.getClientRects().length&&button.getClientRects().length)diagnose('community_form_visible')});if(!issuedView&&metaTrack('ViewContent'))issuedView=true;return true;
   }).catch(e=>{regionDenied=['region','network','network_unverified'].includes(e.kind);groupUnavailable=e.kind==='group_unavailable';if(!regionDenied)diagnose('community_prepare_failed',false);status.textContent=regionDenied?'Registration is available on eligible local Indian networks only. You can still explore our public research below.':groupUnavailable?'The community invitation is temporarily unavailable. Please retry later.':'Connection unavailable. Retry or open the separate registration page below.';button.disabled=regionDenied;button.style.display='';fallback.parentElement.style.display=regionDenied||groupUnavailable?'none':'';button.textContent=regionDenied?'REGISTRATION UNAVAILABLE':'RETRY CONNECTION →';return false}).finally(()=>{pending=null});
   return pending;
  }
@@ -258,6 +261,11 @@
 
 
   form.action=base+'/join?'+params();
+  if(form.checkValidity()){
+   let consent=form.querySelector('input[name="consent"]');
+   if(!consent){consent=document.createElement('input');consent.type='hidden';consent.name='consent';form.appendChild(consent)}
+   consent.value='yes';
+  }
   if(form.checkValidity()){
    try{if(!metaBox.hidden&&!metaInput.disabled&&metaInput.checked&&localStorage.getItem(metaKey)===null){localStorage.setItem(metaKey,'enabled_optout');window.dispatchEvent(new Event('angel-analytics-choice'));}}catch(e){}
    measureBehavior('FormSubmit');
@@ -299,7 +307,7 @@
     // Retry using the identical signed nonce; server replay protection prevents duplicate rows.
     diagnose('community_submit_failed',false);submitted=false;nativeRetry=true;button.disabled=false;
     status.textContent='Connection interrupted. Tap Continue to resume securely without re-entering your details.';
-    button.textContent='CONTINUE REGISTRATION →';
+    button.textContent='AGREE & CONTINUE REGISTRATION →';
     return;
    }
   }
