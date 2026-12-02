@@ -93,6 +93,9 @@
 </div>
 <section class="inline-register" id="register" aria-labelledby="register-title">
 <h2 id="register-title">Join the free community</h2><p>Enter your name, age range and WhatsApp number. After successful registration, we open WhatsApp directly.</p>
+<div id="ipo-meta-choice" hidden style="margin:12px 0;padding:10px 12px;border:1px solid #dbe2e3;border-radius:6px;font:13px/1.5 Arial,sans-serif;color:#183443">
+<label style="display:flex;align-items:flex-start;gap:9px;cursor:pointer"><input id="ipo-meta-opt-in" type="checkbox" style="width:18px;height:18px;flex:none;margin:2px 0 0"><span>Allow Facebook &amp; Instagram advertising measurement (optional). We share website activity and necessary attribution information, not your name, age or WhatsApp number. You can join whether or not you allow measurement. <a href="privacy.html">Privacy notice</a>.</span></label>
+<small id="ipo-meta-status" role="status" aria-live="polite"></small></div>
 <form id="ipo-inline-form" method="post" action="https://angel-research-conversion-v31.majian901104.workers.dev/join" autocomplete="on">
 <input type="hidden" name="request_token" id="ipo-form-token"><div id="reg-fields" style="display:none">
 <label for="reg-name">Full name</label><input id="reg-name" name="full_name" required minlength="2" maxlength="80" autocomplete="name" placeholder="Your full name">
@@ -104,9 +107,6 @@
 </div><button class="join-button" type="submit" id="reg-submit" style="display:none" disabled>JOIN WHATSAPP GROUP →</button>
 <p id="reg-status" role="status" aria-live="polite">Connecting securely…</p>
 </form>
-<div id="ipo-meta-choice" hidden style="margin:12px 0;padding:10px 12px;border:1px solid #dbe2e3;border-radius:6px;font:13px/1.5 Arial,sans-serif;color:#183443">
-<label style="display:flex;align-items:flex-start;gap:9px;cursor:pointer"><input id="ipo-meta-opt-in" type="checkbox" style="width:18px;height:18px;flex:none;margin:2px 0 0"><span>Allow Meta advertising measurement (optional). Help us measure which Facebook and Instagram ads lead to registrations. This does not affect community access. <a href="privacy.html">Privacy notice</a>.</span></label>
-<small id="ipo-meta-status" role="status" aria-live="polite"></small></div>
 <div data-measurement-settings></div>
 
 <p class="reg-fallback" style="display:none"><a id="reg-fallback" href="https://angel-research-conversion-v31.majian901104.workers.dev/join">Open the separate registration page instead →</a></p>
@@ -176,7 +176,7 @@
  let issued=0,pending=null,submitted=false,regionDenied=false,nativeRetry=false,groupUnavailable=false;
  const metaKey='angelresearch_meta_measurement_v1',landingTime=Date.now();
  const pixelRoute=window.AngelMeta?.account||'unknown';
- const metaAllowed=()=>window.AngelMeta?.allowed()===true;
+ const metaAllowed=()=>{try{return window.AngelMeta?.allowed()===true}catch(e){return false}};
  const metaTrack=(event,eventId)=>{try{return window.AngelMeta?.track(event,eventId)===true}catch(e){return false}};
  const metaCustom=(event)=>{try{return window.AngelMeta?.trackCustom(event)===true}catch(e){return false}};
  const measuredBehavior=new Set();
