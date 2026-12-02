@@ -85,8 +85,9 @@ function reply(body,status,headers){
 }
 export default {
  async scheduled(_event,env){
-  await cleanupNetwork(env);
   await cleanupAdminTest(env);
+  if(_event.cron==='*/5 * * * *')return;
+  await cleanupNetwork(env);
   if(env.LINK_DB){
    await env.LINK_DB.prepare('DELETE FROM link_grants WHERE expires_at < ?').bind(Math.floor(Date.now()/1000)-86400).run();
    // Cleanup: delete expired keyed-IP statistical identifiers.
