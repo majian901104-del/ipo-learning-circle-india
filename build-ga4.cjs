@@ -49,6 +49,24 @@ window.gtag=window.gtag||function(){window.dataLayer.push(arguments)};
 window.gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
 window.__angelConsentInitialized=true;
 window.AngelGoogleContainerId='GTM-P3CTC62R';
+/* Load the existing published GTM container early only for an existing affirmative Ads choice. */
+try {
+  if(localStorage.getItem('angelresearch_ads_measurement_v1')==='granted' &&
+     navigator.globalPrivacyControl!==true && navigator.doNotTrack!=='1' && window.doNotTrack!=='1' &&
+     !document.getElementById('angel-gtm-container')) {
+    window.gtag('consent','update',{
+      analytics_storage:localStorage.getItem('angelresearch_ga4_consent_v1')==='granted'?'granted':'denied',
+      ad_storage:'granted',ad_user_data:'granted',ad_personalization:'denied'
+    });
+    window.dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});
+    var arGoogleTag=document.createElement('script');
+    arGoogleTag.id='angel-gtm-container';arGoogleTag.async=true;
+    arGoogleTag.src='https://www.googletagmanager.com/gtm.js?id=GTM-P3CTC62R';
+    arGoogleTag.onerror=function(){arGoogleTag.remove();window.dispatchEvent(new Event('angel-google-loader-error'));};
+    document.head.appendChild(arGoogleTag);
+  }
+} catch(_e) {}
+
 </script>`;
     s=s.replace(/<head(?:\s[^>]*)?>/i,m=>m+'\n'+bootstrap+'\n');
 
@@ -70,7 +88,7 @@ window.AngelGoogleContainerId='GTM-P3CTC62R';
     const scripts='<script src="'+prefix+'conversion-config.js" defer></script>\n'
        +'<script src="'+prefix+'link-entry-v34.js" defer></script>\n'
        +'<script src="'+prefix+'ga4-config.js" defer></script>\n'
-       +'<script src="'+prefix+'ga4-analytics.js?v=20261201-v84-idfix" defer></script>\n'
+       +'<script src="'+prefix+'ga4-analytics.js?v=20261202-v86" defer></script>\n'
        +'<script src="'+prefix+'conversion-tracker.js?v=20261201-v82" defer></script>\n';
     s=s.replace(/<\/head\s*>/i,scripts+'</head>');
     if(/href=(["'])https:\/\/cc\.stockscode\.click\/?\1/i.test(s))throw new Error('Legacy CTA remained in '+full);
