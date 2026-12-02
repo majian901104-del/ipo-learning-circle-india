@@ -73,7 +73,7 @@
 .inline-register{background:#fff;color:#183443;padding:clamp(20px,3vw,34px);border:1px solid #dbe2e3;border-radius:8px;scroll-margin-top:16px}.inline-register h2{font:700 27px/1.2 Arial,sans-serif;margin:0 0 7px}.inline-register>p{font-size:14px;color:#526875;margin-bottom:14px}.inline-register label:not(.reg-check){display:block;font-size:14px;font-weight:700;margin:10px 0 4px}.inline-register input:not([type=checkbox]):not([type=hidden]),.inline-register select{width:100%;min-width:0;min-height:48px;padding:10px 12px;border:1px solid #aebfc6;border-radius:4px;background:white;color:#183443;font:16px Arial,sans-serif}.reg-phone{display:flex;align-items:center;gap:8px}.reg-phone span{font-weight:700}.reg-check{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.4;margin-top:12px}.reg-check input{width:18px;height:18px;flex:none;margin:1px 0}.inline-register button{width:100%;margin-top:15px;cursor:pointer}.inline-register button:disabled{opacity:.6;cursor:wait}.reg-trap{position:absolute;left:-9999px}.inline-register #reg-status{font-size:13px;margin:8px 0;color:#526875}.inline-register small{font-size:12px;color:#526875}.reg-fallback{margin:6px 0!important;font-size:13px!important}.reg-fallback a{text-decoration:underline}@media(max-width:760px){.hero-inner{gap:16px;padding-top:18px}.hero h1{font-size:32px!important;margin:8px 0}.hero-desc{font-size:14px!important;margin-bottom:8px}.hero-points,.hero-copy>.join-button,.hero-copy>.link-note{display:none}.inline-register{padding:18px}.inline-register h2{font-size:23px}.inline-register label:not(.reg-check){margin-top:8px}.hero-copy{padding:0}.inline-register #reg-status{margin:6px 0}}
 .inline-register .reg-phone{min-width:0}.inline-register .reg-phone input{flex:1;min-width:0}.inline-register #reg-meta-inline{margin-bottom:12px}.inline-register #reg-submit{width:100%}.inline-register #reg-status{scroll-margin:16px}.mobile-join{z-index:10} @media(max-width:760px){.hero-copy .hero-points{display:none}.inline-register{scroll-margin-bottom:80px}}
 </style>
-<script src="/meta-measurement-v8.js?v=89"></script>
+<script src="/meta-measurement-v8.js?v=90"></script>
 </head>
 <body>
 <a class="sr-only" href="#main">Skip to main content</a>
@@ -94,7 +94,7 @@
 <section class="inline-register" id="register" aria-labelledby="register-title">
 <h2 id="register-title">Join the free community</h2><p>Enter your name, age range and WhatsApp number. After successful registration, we open WhatsApp directly.</p>
 <div id="ipo-meta-choice" hidden style="margin:12px 0;padding:10px 12px;border:1px solid #dbe2e3;border-radius:6px;font:13px/1.5 Arial,sans-serif;color:#183443">
-<label style="display:flex;align-items:flex-start;gap:9px;cursor:pointer"><input id="ipo-meta-opt-in" type="checkbox" style="width:18px;height:18px;flex:none;margin:2px 0 0"><span>Allow Facebook &amp; Instagram advertising measurement (optional). We share website activity and necessary attribution information, not your name, age or WhatsApp number. You can join whether or not you allow measurement. <a href="privacy.html">Privacy notice</a>.</span></label>
+<label style="display:flex;align-items:flex-start;gap:9px;cursor:pointer"><input id="ipo-meta-opt-in" type="checkbox" style="width:18px;height:18px;flex:none;margin:2px 0 0"><span>Facebook &amp; Instagram advertising measurement (optional, initially on). On submission, we share website activity and necessary attribution information with Meta, not your name, age or WhatsApp number. Uncheck to turn it off; you can still join. <a href="privacy.html">Privacy notice</a>.</span></label>
 <small id="ipo-meta-status" role="status" aria-live="polite"></small></div>
 <form id="ipo-inline-form" method="post" action="https://angel-research-conversion-v31.majian901104.workers.dev/join" autocomplete="on">
 <input type="hidden" name="request_token" id="ipo-form-token"><div id="reg-fields" style="display:none">
@@ -185,7 +185,8 @@
  function refreshInlineMeta(){
   metaBox.hidden=!['a','b','c'].includes(pixelRoute);
   const blocked=navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1';
-  metaInput.disabled=blocked;metaInput.checked=metaAllowed();
+  let pref;try{pref=localStorage.getItem(metaKey)}catch(e){pref='denied'}
+  metaInput.disabled=blocked;metaInput.checked=!blocked&&(metaAllowed()||pref===null);
   metaStatus.textContent=blocked?'Your browser privacy preference disables optional measurement.':'';
  }
  metaInput.addEventListener('change',()=>{
@@ -246,7 +247,10 @@
 
 
   form.action=base+'/join?'+params();
-  if(form.checkValidity())measureBehavior('FormSubmit');
+  if(form.checkValidity()){
+   try{if(!metaBox.hidden&&!metaInput.disabled&&metaInput.checked&&localStorage.getItem(metaKey)===null){localStorage.setItem(metaKey,'enabled_optout');window.dispatchEvent(new Event('angel-analytics-choice'));}}catch(e){}
+   measureBehavior('FormSubmit');
+  }
   try{window.AngelAnalytics?.adEvent('ipo_join_button_click')}catch(_e){}
   if(!nativeRetry&&typeof fetch==='function'){
    e.preventDefault();
