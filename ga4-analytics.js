@@ -78,8 +78,21 @@ function preferences(){
   panel.querySelector('[data-reject]').addEventListener('click',function(){apply(false,false,false)});
   panel.querySelector('[data-close]').addEventListener('click',function(){panel.close()});
   wrap.appendChild(open);footer.appendChild(wrap);d.body.appendChild(panel);
+  // A compact, non-blocking settings link near the first public CTA.
+  // Preserve all three independent measurement choices and existing refusals.
+  var cta=d.querySelector('[data-nifty-join], #join, #reg-submit, [data-cta="hero"]');
+  if(cta&&cta.parentNode){
+    var shortcut=d.createElement('button');shortcut.type='button';
+    shortcut.textContent='Optional privacy & measurement settings';
+    shortcut.style.cssText='display:block;margin:8px auto;padding:4px 8px;background:#fff;color:#17394a;border:1px solid #b8cbd2;border-radius:4px;font:12px/1.5 Arial,sans-serif;cursor:pointer;max-width:100%';
+    shortcut.addEventListener('click',function(){open.click()});
+    cta.parentNode.insertBefore(shortcut,cta.nextSibling);
+  }
+
 }
 function init(){
+  w.addEventListener('angel-google-loader-error',function(){gtmLoaded=false;if(ads&&!blocked())start();});
+  if(gtmLoaded&&!d.getElementById('angel-gtm-container'))gtmLoaded=false;
   accepted=valid&&choice()==='granted'&&!blocked();ads=adChoice()==='granted'&&!blocked();
   w['ga-disable-'+id]=!accepted;
   start();if(!d.getElementById('angel-measurement-settings'))preferences();
