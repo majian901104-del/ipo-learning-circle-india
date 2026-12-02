@@ -12,11 +12,11 @@
 <label for="reg-name">Full name</label><input id="reg-name" name="full_name" required minlength="2" maxlength="80" autocomplete="name" placeholder="Your full name">
 <label for="reg-age">Age range</label><select id="reg-age" name="age_range" required><option value="">Select age range</option><option>18–24</option><option>25–34</option><option>35–44</option><option>45–54</option><option>55+</option></select>
 <label for="reg-phone">WhatsApp number</label><div class="reg-phone"><span>+91</span><input id="reg-phone" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel" required pattern="[6-9][0-9]{9}" maxlength="24" placeholder="10 digits or +91 number" aria-describedby="reg-phone-help" title="Enter an Indian mobile number."></div><small id="reg-phone-help">10 digits, with or without +91. Spaces and hyphens are accepted.</small>
-<label class="reg-check"><input type="checkbox" name="consent" value="yes" required><span>I agree to the <a href="privacy.html">Privacy Notice</a> and use of my details for the invitation.</span></label>
+<p id="nifty-registration-notice" class="small" style="margin:14px 0 8px">By selecting Agree &amp; Join WhatsApp, you agree to the <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy Notice</a> and the use of your details to process your community invitation. Advertising measurement is optional.</p>
 
 <label class="reg-check"><input type="checkbox" id="nifty-ads-choice"><span>Allow optional Google Ads conversion measurement. This is not required to register. You can change your choice in privacy settings.</span></label>
 <div class="reg-trap" aria-hidden="true"><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>
-</div><button class="cta" type="submit" id="reg-submit" style="display:none" disabled>JOIN WHATSAPP GROUP →</button>
+</div><button class="cta" type="submit" id="reg-submit" aria-describedby="nifty-registration-notice" style="display:none" disabled>AGREE &amp; JOIN WHATSAPP →</button>
 <p id="reg-status" role="status" aria-live="polite">Connecting securely…</p>
 </form>
 <div data-measurement-settings></div>
@@ -58,7 +58,7 @@ function prepare(){if(pending)return pending;
  const data=await r.json();
  if(networkDenied(data.error)){deny();return false}
  if(!r.ok||!data.ok||typeof data.token!=='string'||!data.token)throw Error(data.error||'token');
- token.value=data.token;issued=Date.now();fields.style.display='';button.style.display='';button.disabled=false;button.textContent='REGISTER & JOIN WHATSAPP →';status.textContent='';diagnostic('community_form_visible');return true;
+ token.value=data.token;issued=Date.now();fields.style.display='';button.style.display='';button.disabled=false;button.textContent='AGREE & JOIN WHATSAPP →';status.textContent='';diagnostic('community_form_visible');return true;
  }catch(e){status.textContent='Connection unavailable. Tap retry to continue.';button.style.display='';button.disabled=false;button.textContent='RETRY CONNECTION →';return false}
  finally{pending=null}})();
  return pending;
@@ -94,6 +94,7 @@ form.addEventListener('submit',async e=>{
  busy=true;button.disabled=true;status.textContent='Submitting securely…';diagnostic('community_submit_click');
  try{
  const body=new URLSearchParams(new FormData(form));
+ body.set('consent','yes'); // Explicit agreement via the labelled registration submit action.
  const r=await request(base+'/join?'+params(),{method:'POST',headers:{Accept:'application/json'},body,credentials:'omit',mode:'cors',cache:'no-store'},12000);
  const data=await r.json();
  if(networkDenied(data.error)){deny();return}
@@ -106,7 +107,7 @@ form.addEventListener('submit',async e=>{
  status.textContent='Registration confirmed. Open WhatsApp below.';
  form.replaceWith(status,next);
  await sendConversion(data);diagnostic('community_handoff_attempt');location.assign(dest.href);
- }catch(e){if(!completed){status.textContent='Connection interrupted. Retry without re-entering your details.';button.textContent='RETRY REGISTRATION →';diagnostic('community_submit_failed')}}
+ }catch(e){if(!completed){status.textContent='Connection interrupted. Retry without re-entering your details.';button.textContent='AGREE & RETRY REGISTRATION →';diagnostic('community_submit_failed')}}
  finally{busy=false;if(!blocked&&!completed)button.disabled=false}
 });
 prepare();
