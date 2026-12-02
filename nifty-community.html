@@ -14,6 +14,7 @@
 <label for="reg-phone">WhatsApp number</label><div class="reg-phone"><span>+91</span><input id="reg-phone" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel" required pattern="[6-9][0-9]{9}" maxlength="24" placeholder="10 digits or +91 number" aria-describedby="reg-phone-help" title="Enter an Indian mobile number."></div><small id="reg-phone-help">10 digits, with or without +91. Spaces and hyphens are accepted.</small>
 <label class="reg-check"><input type="checkbox" name="consent" value="yes" required><span>I agree to the <a href="privacy.html">Privacy Notice</a> and use of my details for the invitation.</span></label>
 
+<label class="reg-check"><input type="checkbox" id="nifty-ads-choice"><span>Allow optional Google Ads conversion measurement. This is not required to register. You can change your choice in privacy settings.</span></label>
 <div class="reg-trap" aria-hidden="true"><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>
 </div><button class="cta" type="submit" id="reg-submit" style="display:none" disabled>JOIN WHATSAPP GROUP →</button>
 <p id="reg-status" role="status" aria-live="polite">Connecting securely…</p>
@@ -32,6 +33,7 @@ const form=document.getElementById('nifty-inline-form'), token=document.getEleme
 const base='https://angel-research-conversion-v31.majian901104.workers.dev';
 const adsId='AW-18606097258', conversion='AW-18606097258/II_pCIW-_8IdEOqGiqhF';
 let issued=0,pending=null,busy=false,blocked=false,completed=false,tagConfigured=false,conversionSent=false;
+const adsChoice=document.getElementById('nifty-ads-choice');
 function privacyBlocked(){return navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1'}
 function choice(key){try{return localStorage.getItem(key)||''}catch(e){return 'denied'}}
 function adsAllowed(){return !privacyBlocked()&&choice('angelresearch_ads_measurement_v1')==='granted'}
@@ -63,16 +65,19 @@ function prepare(){if(pending)return pending;
 }
 button.addEventListener('click',e=>{if(!token.value){e.preventDefault();if(!blocked)prepare()}});
 function configureAds(){
- if(!adsAllowed()||tagConfigured)return;
- window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments)};
- if(!window.__angelConsentInitialized)window.gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});
+ if(!adsAllowed()){if(tagConfigured&&typeof window.gtag==='function')window.gtag('consent','update',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});return;}
+ if(tagConfigured){window.gtag('consent','update',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'denied'});return;}
+ const hadGtag=typeof window.gtag==='function';window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments)};
+ if(!hadGtag&&!window.__angelConsentInitialized)window.gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});
  window.gtag('consent','update',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'denied'});
  window.gtag('js',new Date());window.gtag('config',adsId,{allow_ad_personalization_signals:false});
  if(!document.querySelector('script[data-nifty-ads]')&&!Array.from(document.scripts).some(s=>s.src.includes('googletagmanager.com/gtag/js?id='+adsId))){
  const tag=document.createElement('script');tag.async=true;tag.dataset.niftyAds='1';tag.src='https://www.googletagmanager.com/gtag/js?id='+adsId;document.head.appendChild(tag);
  }tagConfigured=true;
 }
-window.addEventListener('angel-analytics-choice',configureAds);window.addEventListener('storage',configureAds);configureAds();
+function syncAdsChoice(){adsChoice.checked=adsAllowed();adsChoice.disabled=privacyBlocked();configureAds()}
+adsChoice.addEventListener('change',()=>{if(privacyBlocked()){syncAdsChoice();return}try{const key='angelresearch_ads_measurement_v1',oldValue=localStorage.getItem(key),newValue=adsChoice.checked?'granted':'denied';localStorage.setItem(key,newValue);window.dispatchEvent(new StorageEvent('storage',{key,oldValue,newValue,storageArea:localStorage}));window.dispatchEvent(new Event('angel-analytics-choice'))}catch(e){syncAdsChoice()}});
+window.addEventListener('angel-analytics-choice',syncAdsChoice);window.addEventListener('storage',syncAdsChoice);syncAdsChoice();
 function sendConversion(data){return new Promise(resolve=>{
  if(conversionSent||!adsAllowed()||data.registered!==true){resolve();return}
  conversionSent=true;try{configureAds();if(typeof window.gtag!=='function'){resolve();return}
