@@ -4,7 +4,10 @@
 :root{--navy:#102b3d;--gold:#e4c28a;--ink:#163344;--muted:#516675;--line:#dce5e8;--green:#146d4e}*{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:var(--ink);font:16px/1.5 Arial,Helvetica,sans-serif}a{color:inherit}button,input{font:inherit}a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #b68a40;outline-offset:3px}.wrap{width:min(calc(100% - 32px),540px);margin:auto}.header{background:white;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:11px;min-height:62px;text-decoration:none;font-size:15px;font-weight:800;letter-spacing:.08em}.logo{display:grid;place-items:center;background:var(--navy);color:var(--gold);width:37px;height:37px}.brand small{display:block;font-size:10px;color:var(--muted);letter-spacing:.1em}.hero{background:var(--navy);color:white;padding:26px 0 30px}.eyebrow{color:var(--gold);font-size:12px;font-weight:800;letter-spacing:.13em}h1{font-size:clamp(34px,8vw,48px);line-height:1.05;letter-spacing:-.045em;margin:12px 0 14px}h1 span{color:var(--gold)}.hero p{color:#e2edf2;font-size:16px;margin:0 0 17px}.chart{margin-top:22px;border:1px solid #ffffff30;border-radius:9px;background:#17394a;padding:12px}.chart svg{display:block;width:100%;height:auto}.chart figcaption{font-size:12px;color:#d3e2ea;margin-top:7px}.tag{font-size:11px;color:#e4c28a;font-weight:700;letter-spacing:.08em}.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px 18px;margin:18px 0}h2{font-size:25px;line-height:1.2;letter-spacing:-.025em;margin:0 0 10px}h3{font-size:17px;margin:0 0 3px}.panel p{margin:0 0 12px;color:var(--muted)}.cta{display:flex;align-items:center;justify-content:center;min-height:56px;padding:13px 12px;background:var(--green);color:white;text-decoration:none;border-radius:7px;font-weight:800;text-align:center}.cta.secondary{background:#e9eff1;color:var(--ink)}.topic{padding:13px 0;border-bottom:1px solid var(--line)}.topic:last-child{border-bottom:0;padding-bottom:0}.topic p{font-size:15px;margin:0}.notice{background:#f3f6f7;padding:12px;border-radius:7px;font-size:14px}.steps{padding-left:22px;margin:8px 0}.steps li{margin:8px 0}.meta-choice{display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.45}.meta-choice input{width:18px;height:18px;flex:none;margin:2px 0}.small{font-size:12px!important;line-height:1.5}.footer{padding:18px 0 24px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}.footer nav{display:flex;flex-wrap:wrap;gap:10px 15px}.footer p{margin:0 0 10px}@media(min-width:760px){.hero{padding:36px 0}.panel{padding:25px}}
 
 .nifty-register{background:#fff;color:var(--ink);padding:20px 16px;border-radius:10px;border:1px solid var(--line);scroll-margin-top:16px;margin:18px 0 0}.nifty-register h2{font-size:24px;margin:0 0 7px}.nifty-register p{color:var(--muted);font-size:14px;margin:0 0 12px}.nifty-register label:not(.reg-check){display:block;font-weight:700;font-size:14px;margin:10px 0 4px}.nifty-register input:not([type=checkbox]):not([type=hidden]),.nifty-register select{width:100%;min-width:0;min-height:48px;border:1px solid #aebfc6;background:#fff;color:var(--ink);border-radius:5px;padding:10px 12px;font:16px Arial,sans-serif}.reg-phone{display:flex;align-items:center;gap:8px}.reg-phone span{font-weight:700;flex:none}.reg-phone input{flex:1}.reg-check{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.45;margin:14px 0}.reg-check input{width:18px;height:18px;flex:none;margin:2px 0}.reg-trap{position:absolute;left:-9999px}.nifty-register .cta{width:100%;border:0;cursor:pointer;margin-top:13px}.nifty-register .cta:disabled{opacity:.6;cursor:not-allowed}.nifty-register #reg-status{margin:12px 0;overflow-wrap:anywhere}.nifty-register small{color:var(--muted)}.nifty-register [data-measurement-settings]{margin-top:8px}
-</style><script src="/meta-measurement-v8.js?v=1"></script>
+</style><script>
+const niftyAdminDebug=(()=>{const p=new URLSearchParams(location.hash.slice(1));if(!p.has('ticket'))return null;const t=p.get('ticket')||'';history.replaceState(null,'',location.pathname+location.search);return /^test85\.[a-f0-9]{64}$/.test(t)?t:''})();
+if(niftyAdminDebug===null){const s=document.createElement('script');s.src='/meta-measurement-v8.js?v=1';s.async=false;document.head.appendChild(s);}
+</script>
 </head><body><header class="header"><div class="wrap"><a class="brand" href="index.html"><span class="logo" aria-hidden="true">AR</span><span>ANGEL RESEARCH<small>INDIA · MARKET EDUCATION</small></span></a></div></header>
 <main><section class="hero"><div class="wrap"><div class="eyebrow">NIFTY 50 · BANK NIFTY</div><h1>Learn to read<br><span>the market.</span></h1><p>Understand price action, chart structure and risk management. Build your own approach to reading Indian index charts.</p><section class="nifty-register" id="register" aria-labelledby="register-title"><h2 id="register-title">Join our free NIFTY community</h2><p>Enter your name, age range and WhatsApp number. Register once to request your WhatsApp invitation.</p>
 <form id="nifty-inline-form" method="post" action="https://angel-research-conversion-v31.majian901104.workers.dev/join" autocomplete="on">
@@ -34,6 +37,9 @@ const base='https://angel-research-conversion-v31.majian901104.workers.dev';
 const adsId='AW-18606097258', conversion='AW-18606097258/II_pCIW-_8IdEOqGiqhF';
 let issued=0,pending=null,busy=false,blocked=false,completed=false,tagConfigured=false,conversionSent=false;
 const adsChoice=document.getElementById('nifty-ads-choice');
+const adminDebug=niftyAdminDebug!==null,debugEndpoint=base+'/admin/test-registration';
+const debugHeaders=()=>({Authorization:'Bearer '+niftyAdminDebug,Accept:'application/json'});
+if(adminDebug){form.action=debugEndpoint;const banner=document.createElement('p');banner.textContent='ADMIN TEST ONLY — no real customer or advertising conversion is recorded.';banner.setAttribute('role','status');banner.style.cssText='background:#fff0c8;color:#563d00;padding:12px;font-weight:700';form.before(banner);}
 function privacyBlocked(){return navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1'}
 function choice(key){try{return localStorage.getItem(key)||''}catch(e){return 'denied'}}
 function adsMode(){if(privacyBlocked())return 'denied';const v=choice('angelresearch_ads_measurement_v1');return v==='granted'?'granted':v==='denied'?'denied':'limited'}
@@ -43,7 +49,7 @@ function params(){
  const source=clean(q.get('utm_source')||window.AngelCampaign?.get('utm_source'),32)||(['gclid','gbraid','wbraid'].some(k=>q.has(k))?'google_ads':'direct');
  return new URLSearchParams({entry:'nifty',s:source,m:clean(q.get('utm_medium')||window.AngelCampaign?.get('utm_medium'),32)||(source==='google_ads'?'cpc':'direct'),c:clean(q.get('utm_campaign')||window.AngelCampaign?.get('utm_campaign'),48)||'nifty_learning',px:['a','b','c'].includes(window.AngelMeta?.account)?window.AngelMeta.account:'unknown',stats:privacyBlocked()||choice('angelresearch_ga4_consent_v1')==='denied'?'0':'1'});
 }
-function diagnostic(event){try{const q=params();if(q.get('stats')==='0')return;const payload=JSON.stringify({event,path:'/nifty-community.html',source:q.get('s'),medium:q.get('m'),campaign:q.get('c'),adAccount:q.get('px')});if(navigator.sendBeacon&&navigator.sendBeacon(base+'/collect',new Blob([payload],{type:'text/plain'})))return;fetch(base+'/collect',{method:'POST',body:payload,headers:{'Content-Type':'text/plain'},credentials:'omit',keepalive:true}).catch(()=>{})}catch(e){}}
+function diagnostic(event){if(adminDebug)return;try{const q=params();if(q.get('stats')==='0')return;const payload=JSON.stringify({event,path:'/nifty-community.html',source:q.get('s'),medium:q.get('m'),campaign:q.get('c'),adAccount:q.get('px')});if(navigator.sendBeacon&&navigator.sendBeacon(base+'/collect',new Blob([payload],{type:'text/plain'})))return;fetch(base+'/collect',{method:'POST',body:payload,headers:{'Content-Type':'text/plain'},credentials:'omit',keepalive:true}).catch(()=>{})}catch(e){}}
 function normalize(){let v=phone.value.trim().replace(/[\s()-]/g,'');if(/^\+91[0-9]{10}$/.test(v))v=v.slice(3);else if(/^91[0-9]{10}$/.test(v))v=v.slice(2);else if(/^0[0-9]{10}$/.test(v))v=v.slice(1);phone.value=v}
 phone.addEventListener('blur',normalize);
 button.addEventListener('click',normalize,true);
@@ -54,18 +60,21 @@ function deny(){blocked=true;token.value='';fields.style.display='none';button.s
 function prepare(){if(pending)return pending;
  button.disabled=true;status.textContent='Checking registration availability…';
  pending=(async()=>{try{
- const q=params();form.action=base+'/join?'+q;
- const r=await request(base+'/join-token?'+q,{credentials:'omit',mode:'cors',cache:'no-store'},10000);
+ const q=params();form.action=adminDebug?debugEndpoint:base+'/join?'+q;
+ if(adminDebug&&!niftyAdminDebug){blocked=true;status.textContent='Invalid test session. Open a new session from the admin dashboard.';return false;}
+ const r=await request(adminDebug?debugEndpoint:base+'/join-token?'+q,{...(adminDebug?{headers:debugHeaders()}:{}),credentials:'omit',mode:'cors',cache:'no-store'},10000);
  const data=await r.json();
+ if(adminDebug&&(!r.ok||data.test!==true)){blocked=true;status.textContent='Test permission expired or IP mismatch. Open a new session from the admin dashboard.';return false;}
  if(networkDenied(data.error)){deny();return false}
  if(!r.ok||!data.ok||typeof data.token!=='string'||!data.token)throw Error(data.error||'token');
- token.value=data.token;issued=Date.now();fields.style.display='';button.style.display='';button.disabled=false;button.textContent='AGREE & JOIN WHATSAPP →';status.textContent='';diagnostic('community_form_visible');return true;
+ token.value=data.token;issued=Date.now();fields.style.display='';button.style.display='';button.disabled=false;button.textContent=adminDebug?'AGREE & TEST JOIN →':'AGREE & JOIN WHATSAPP →';status.textContent=adminDebug?'Test session active. Use sample details only.':'';diagnostic('community_form_visible');return true;
  }catch(e){status.textContent='Connection unavailable. Tap retry to continue.';button.style.display='';button.disabled=false;button.textContent='RETRY CONNECTION →';return false}
  finally{pending=null}})();
  return pending;
 }
 button.addEventListener('click',e=>{if(!token.value){e.preventDefault();if(!blocked)prepare()}});
 function configureAds(){
+ if(adminDebug)return;
  const mode=adsMode(),granted=mode==='granted';
  if(mode==='denied'){
    if(tagConfigured&&typeof window.gtag==='function'){window.gtag('consent','update',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});window['ga-disable-'+adsId]=true;}
@@ -83,11 +92,11 @@ function configureAds(){
   const tag=document.createElement('script');tag.async=true;tag.dataset.niftyAds='1';tag.src='https://www.googletagmanager.com/gtag/js?id='+adsId;tag.onerror=()=>{tagConfigured=false;tag.remove()};document.head.appendChild(tag);
  }tagConfigured=true;
 }
-function syncAdsChoice(){adsChoice.value=adsMode();adsChoice.disabled=privacyBlocked();configureAds()}
+function syncAdsChoice(){if(adminDebug){adsChoice.disabled=true;return;}adsChoice.value=adsMode();adsChoice.disabled=privacyBlocked();configureAds()}
 adsChoice.addEventListener('change',()=>{if(privacyBlocked()){syncAdsChoice();return}try{const key='angelresearch_ads_measurement_v1',oldValue=localStorage.getItem(key),newValue=adsChoice.value;localStorage.setItem(key,newValue);window.dispatchEvent(new StorageEvent('storage',{key,oldValue,newValue,storageArea:localStorage}));window.dispatchEvent(new Event('angel-analytics-choice'))}catch(e){syncAdsChoice()}});
 window.addEventListener('angel-analytics-choice',syncAdsChoice);window.addEventListener('storage',syncAdsChoice);syncAdsChoice();
 function sendConversion(data){return new Promise(resolve=>{
- if(conversionSent||adsMode()==='denied'||data.registered!==true){resolve();return}
+ if(adminDebug||conversionSent||adsMode()==='denied'||data.registered!==true){resolve();return}
  conversionSent=true;try{configureAds();if(typeof window.gtag!=='function'){resolve();return}
  const timer=setTimeout(resolve,1500);
  const payload={send_to:conversion,event_callback:()=>{clearTimeout(timer);resolve()},event_timeout:1200};
@@ -103,16 +112,17 @@ form.addEventListener('submit',async e=>{
  try{
  const body=new URLSearchParams(new FormData(form));
  body.set('consent','yes'); // Explicit agreement via the labelled registration submit action.
- const r=await request(base+'/join?'+params(),{method:'POST',headers:{Accept:'application/json'},body,credentials:'omit',mode:'cors',cache:'no-store'},12000);
+ const r=await request(adminDebug?debugEndpoint:base+'/join?'+params(),{method:'POST',headers:adminDebug?debugHeaders():{Accept:'application/json'},body,credentials:'omit',mode:'cors',cache:'no-store'},12000);
  const data=await r.json();
  if(networkDenied(data.error)){deny();return}
- if(!r.ok||!data.ok||typeof data.destination!=='string')throw Error('registration');
+ if(!r.ok||!data.ok||(adminDebug&&data.test!==true)||typeof data.destination!=='string')throw Error('registration');
  const dest=new URL(data.destination);
  if(dest.protocol!=='https:'||dest.hostname!=='chat.whatsapp.com'||dest.username||dest.password||dest.port)throw Error('destination');
  completed=true;
- if(data.registered===true){try{window.AngelAnalytics?.track('generate_lead')}catch(e){}diagnostic('community_registration_success')}
+ if(!adminDebug&&data.registered===true){try{window.AngelAnalytics?.track('generate_lead')}catch(e){}diagnostic('community_registration_success')}
  const next=document.createElement('a');next.className='cta';next.href=dest.href;next.textContent='OPEN WHATSAPP GROUP →';next.rel='noreferrer';
- status.textContent='Registration confirmed. Open WhatsApp below.';
+ status.textContent=adminDebug?'Test registration passed. No advertising conversion sent.':'Registration confirmed. Open WhatsApp below.';
+ if(adminDebug){window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:'nifty_admin_test_registration',test_only:true});}
  form.replaceWith(status,next);
  await sendConversion(data);diagnostic('community_handoff_attempt');location.assign(dest.href);
  }catch(e){if(!completed){status.textContent='Connection interrupted. Retry without re-entering your details.';button.textContent='AGREE & RETRY REGISTRATION →';diagnostic('community_submit_failed')}}
