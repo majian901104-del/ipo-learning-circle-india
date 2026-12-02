@@ -1,4 +1,5 @@
 // V8.5: owner-authenticated, exact-IP, expiring test tickets. Never grants public admission.
+import {capiReady} from './meta-capi.mjs';
 import {verifyAdminSession} from './admin-session.mjs';
 import {invitationRoute} from './link-management.mjs';
 import {validateRegistrationFields,registrationStorageReady} from './lead-gate.mjs';
@@ -63,6 +64,23 @@ export async function handleAdminTest(req,env){
   if(req.method!=='POST')return json({ok:false,error:'method'},405);
   const raw=await req.text();if(raw.length>1500)return json({ok:false,error:'too_large'},400);
   let b;try{b=JSON.parse(raw)}catch(e){return json({ok:false,error:'invalid_rule'},400)}
+  if(b.action==='meta_test'){
+   if(!await active(db,ip))return json({ok:false,error:'ip_not_allowed'},403);
+   if(b.account!=='a'||b.code!=='TEST48190')return json({ok:false,error:'invalid_test_code'},400);
+   if(!capiReady(env,'a'))return json({ok:false,error:'capi_not_ready'},503);
+   if(req.headers.get('DNT')==='1'||req.headers.get('Sec-GPC')==='1')return json({ok:false,error:'privacy_signal'},403);
+   const stamp=now();
+   const recent=await db.prepare("SELECT at FROM admin_test_audit_v85 WHERE action='meta_test' AND ip=? AND at>? LIMIT 1").bind(ip,stamp-60).first();
+   if(recent)return json({ok:false,error:'test_rate_limited'},429);
+   await db.prepare('INSERT INTO admin_test_audit_v85(action,ip,at) VALUES(?,?,?)').bind('meta_test',ip,stamp).run();
+   const eventId='ar-test-'+hex(crypto.getRandomValues(new Uint8Array(16)));
+   const payload={test_event_code:'TEST48190',data:[{event_name:'Lead',event_time:stamp,event_id:eventId,action_source:'website',event_source_url:'https://angelresearchindia.com/ipo-admin-test.html',user_data:{client_user_agent:(req.headers.get('User-Agent')||'').slice(0,512),client_ip_address:ip}}]};
+   try{
+    const r=await fetch('https://graph.facebook.com/v25.0/1007713359075189/events',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+env.META_CAPI_TOKEN_A},body:JSON.stringify(payload),signal:AbortSignal.timeout(8000)});
+    const result=await r.json().catch(()=>null);
+    return json({ok:true,test:true,accepted:r.ok&&Number(result?.events_received)>0,eventsReceived:Number(result?.events_received)||0,httpStatus:r.status,errorCode:Number(result?.error?.code)||null,eventId});
+   }catch(e){return json({ok:false,error:'meta_test_transport'},502)}
+  }
   if(b.action==='issue'){
    if(!await active(db,ip))return json({ok:false,error:'ip_not_allowed'},403);
    const row=await db.prepare('SELECT expires FROM admin_test_ip_v85 WHERE ip=?').bind(ip).first();
