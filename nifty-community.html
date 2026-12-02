@@ -67,7 +67,7 @@ function prepare(){if(pending)return pending;
  if(adminDebug&&(!r.ok||data.test!==true)){blocked=true;status.textContent='Test permission expired or IP mismatch. Open a new session from the admin dashboard.';return false;}
  if(networkDenied(data.error)){deny();return false}
  if(!r.ok||!data.ok||typeof data.token!=='string'||!data.token)throw Error(data.error||'token');
- token.value=data.token;issued=Date.now();fields.style.display='';button.style.display='';button.disabled=false;button.textContent=adminDebug?'AGREE & TEST JOIN →':'AGREE & JOIN WHATSAPP →';status.textContent=adminDebug?'Test session active. Use sample details only.':'';diagnostic('community_form_visible');return true;
+ token.value=data.token;issued=Date.now();fields.style.display='';button.style.display='';button.disabled=false;button.textContent=adminDebug?'AGREE & TEST JOIN →':'AGREE & JOIN WHATSAPP →';status.textContent=adminDebug?'Test session active. Measurement controls are preview only; no advertising events are sent.':'';diagnostic('community_form_visible');return true;
  }catch(e){status.textContent='Connection unavailable. Tap retry to continue.';button.style.display='';button.disabled=false;button.textContent='RETRY CONNECTION →';return false}
  finally{pending=null}})();
  return pending;
@@ -99,8 +99,9 @@ function configureAds(){
   const tag=document.createElement('script');tag.async=true;tag.dataset.niftyAds='1';tag.src='https://www.googletagmanager.com/gtag/js?id='+adsId;tag.onerror=()=>{tagConfigured=false;tag.remove()};document.head.appendChild(tag);
  }tagConfigured=true;
 }
-function syncAdsChoice(){if(adminDebug){adsChoice.disabled=true;limitedToggle.disabled=true;limitedToggle.checked=false;return;}adsChoice.value=adsMode();adsChoice.disabled=privacyBlocked();limitedToggle.disabled=privacyBlocked();limitedToggle.checked=adsMode()!=='denied';configureAds()}
-adsChoice.addEventListener('change',()=>{if(privacyBlocked()){syncAdsChoice();return}try{const key='angelresearch_ads_measurement_v1',oldValue=localStorage.getItem(key),newValue=adsChoice.value;localStorage.setItem(key,newValue);window.dispatchEvent(new StorageEvent('storage',{key,oldValue,newValue,storageArea:localStorage}));window.dispatchEvent(new Event('angel-analytics-choice'))}catch(e){syncAdsChoice()}});
+let previewAdsMode='limited';
+function syncAdsChoice(){if(adminDebug){adsChoice.disabled=false;limitedToggle.disabled=false;adsChoice.value=previewAdsMode;limitedToggle.checked=previewAdsMode!=='denied';return;}adsChoice.value=adsMode();adsChoice.disabled=privacyBlocked();limitedToggle.disabled=privacyBlocked();limitedToggle.checked=adsMode()!=='denied';configureAds()}
+adsChoice.addEventListener('change',()=>{if(adminDebug){previewAdsMode=adsChoice.value;syncAdsChoice();return;}if(privacyBlocked()){syncAdsChoice();return}try{const key='angelresearch_ads_measurement_v1',oldValue=localStorage.getItem(key),newValue=adsChoice.value;localStorage.setItem(key,newValue);window.dispatchEvent(new StorageEvent('storage',{key,oldValue,newValue,storageArea:localStorage}));window.dispatchEvent(new Event('angel-analytics-choice'))}catch(e){syncAdsChoice()}});
 limitedToggle.addEventListener('change',()=>{adsChoice.value=limitedToggle.checked?'limited':'denied';adsChoice.dispatchEvent(new Event('change'))});
 window.addEventListener('angel-analytics-choice',syncAdsChoice);window.addEventListener('storage',syncAdsChoice);syncAdsChoice();
 function sendConversion(data){return new Promise(resolve=>{
