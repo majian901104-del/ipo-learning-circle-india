@@ -35,7 +35,7 @@ if(niftyAdminDebug===null){const s=document.createElement('script');s.src='/meta
 const form=document.getElementById('nifty-inline-form'), token=document.getElementById('nifty-form-token'), fields=document.getElementById('reg-fields'), button=document.getElementById('reg-submit'), status=document.getElementById('reg-status'), phone=document.getElementById('reg-phone');
 const base='https://angel-research-conversion-v31.majian901104.workers.dev';
 const adsId='AW-18606097258', conversion='AW-18606097258/II_pCIW-_8IdEOqGiqhF';
-let issued=0,pending=null,busy=false,blocked=false,completed=false,tagConfigured=false,conversionSent=false;
+let issued=0,pending=null,busy=false,blocked=false,completed=false,tagConfigured=false,conversionSent=false,handoffSent=false,gtmStarted=false;
 const adsChoice=document.getElementById('nifty-ads-choice');
 const adminDebug=niftyAdminDebug!==null,debugEndpoint=base+'/admin/test-registration';
 const debugHeaders=()=>({Authorization:'Bearer '+niftyAdminDebug,Accept:'application/json'});
@@ -73,6 +73,12 @@ function prepare(){if(pending)return pending;
  return pending;
 }
 button.addEventListener('click',e=>{if(!token.value){e.preventDefault();if(!blocked)prepare()}});
+function ensureHandoffGtm(){
+ if(adminDebug||!adsAllowed()||gtmStarted)return;
+ if(Array.from(document.scripts).some(s=>s.src.includes('googletagmanager.com/gtm.js?id=GTM-P3CTC62R'))){gtmStarted=true;return;}
+ window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});
+ const tag=document.createElement('script');tag.async=true;tag.src='https://www.googletagmanager.com/gtm.js?id=GTM-P3CTC62R';tag.onerror=()=>{gtmStarted=false;tag.remove()};document.head.appendChild(tag);gtmStarted=true;
+}
 function configureAds(){
  if(adminDebug)return;
  const mode=adsMode(),granted=mode==='granted';
@@ -86,6 +92,7 @@ function configureAds(){
  if(!hadGtag&&!window.__angelConsentInitialized){window.gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});window.__angelConsentInitialized=true;}
  window.gtag('set','ads_data_redaction',true);
  window.gtag('consent','update',{ad_storage:granted?'granted':'denied',ad_user_data:granted?'granted':'denied',ad_personalization:'denied'});
+ ensureHandoffGtm();
  if(tagConfigured)return;
  window.gtag('js',new Date());window.gtag('config',adsId,{allow_ad_personalization_signals:false});
  if(!document.querySelector('script[data-nifty-ads]')&&!Array.from(document.scripts).some(s=>s.src.includes('googletagmanager.com/gtag/js?id='+adsId))){
@@ -102,6 +109,23 @@ function sendConversion(data){return new Promise(resolve=>{
  const payload={send_to:conversion,event_callback:()=>{clearTimeout(timer);resolve()},event_timeout:1200};
  if(adsAllowed()&&typeof data.leadEventId==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(data.leadEventId))payload.transaction_id=data.leadEventId;
  window.gtag('event','conversion',payload);
+ }catch(e){resolve()}
+})}
+function sendHandoff(data){return new Promise(resolve=>{
+ if(handoffSent||adminDebug||data.test===true||data.registered!==true||adsMode()==='denied'){resolve();return}
+ handoffSent=true;
+ try{
+  configureAds();
+  const timer=setTimeout(resolve,1200);
+  const done=()=>{clearTimeout(timer);resolve()};
+  if(adsAllowed()){
+   // Only the updated GTM tag owns this event; do not send the secondary conversion twice.
+   window.dataLayer=window.dataLayer||[];
+   window.dataLayer.push({event:'nifty_join_button_click',eventCallback:done,eventTimeout:1000});
+  }else if(typeof window.gtag==='function'){
+   // Limited consent mode: no advertising cookies, no GTM click event.
+   window.gtag('event','conversion',{send_to:'AW-18606097258/7OsZCPSrzMMdEOqGiqhF',event_callback:done,event_timeout:1000});
+  }else done();
  }catch(e){resolve()}
 })}
 form.addEventListener('submit',async e=>{
@@ -124,7 +148,7 @@ form.addEventListener('submit',async e=>{
  status.textContent=adminDebug?'Test registration passed. No advertising conversion sent.':'Registration confirmed. Open WhatsApp below.';
  if(adminDebug){window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:'nifty_admin_test_registration',test_only:true});}
  form.replaceWith(status,next);
- await sendConversion(data);diagnostic('community_handoff_attempt');location.assign(dest.href);
+ await sendConversion(data);await sendHandoff(data);diagnostic('community_handoff_attempt');location.assign(dest.href);
  }catch(e){if(!completed){status.textContent='Connection interrupted. Retry without re-entering your details.';button.textContent='AGREE & RETRY REGISTRATION →';diagnostic('community_submit_failed')}}
  finally{busy=false;if(!blocked&&!completed)button.disabled=false}
 });
