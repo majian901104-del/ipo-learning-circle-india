@@ -93,9 +93,7 @@
 </div>
 <section class="inline-register" id="register" aria-labelledby="register-title">
 <h2 id="register-title">Join the free community</h2><p>Enter your name, age range and WhatsApp number. After successful registration, we open WhatsApp directly.</p>
-<div id="ipo-meta-choice" hidden style="margin:12px 0;padding:10px 12px;border:1px solid #dbe2e3;border-radius:6px;font:13px/1.5 Arial,sans-serif;color:#183443">
-<label style="display:flex;align-items:flex-start;gap:9px;cursor:pointer"><input id="ipo-meta-opt-in" type="checkbox" style="width:18px;height:18px;flex:none;margin:2px 0 0"><span>Facebook &amp; Instagram advertising measurement (optional, initially on). On submission, we share website activity and necessary attribution information with Meta, not your name, age or WhatsApp number. Uncheck to turn it off; you can still join. <a href="privacy.html">Privacy notice</a>.</span></label>
-<small id="ipo-meta-status" role="status" aria-live="polite"></small></div>
+
 <form id="ipo-inline-form" method="post" action="https://angel-research-conversion-v31.majian901104.workers.dev/join" autocomplete="on">
 <input type="hidden" name="request_token" id="ipo-form-token"><div id="reg-fields" style="display:none">
 <label for="reg-name">Full name</label><input id="reg-name" name="full_name" required minlength="2" maxlength="80" autocomplete="name" placeholder="Your full name">
@@ -107,6 +105,9 @@
 </div><button class="join-button" type="submit" id="reg-submit" style="display:none" disabled>JOIN WHATSAPP GROUP →</button>
 <p id="reg-status" role="status" aria-live="polite">Connecting securely…</p>
 </form>
+<div id="ipo-meta-choice" hidden style="margin:10px 0 8px;padding:10px 12px;border:1px solid #dbe2e3;border-radius:8px;background:#f7fafb;font:13px/1.5 Arial,sans-serif;color:#183443">
+<label style="display:flex;align-items:flex-start;gap:9px;cursor:pointer"><input id="ipo-meta-opt-in" type="checkbox" style="width:18px;height:18px;flex:none;margin:2px 0 0"><span><strong>Facebook &amp; Instagram advertising measurement (optional, initially on)</strong><span style="display:block;margin-top:4px;font-weight:400">Uncheck to turn it off; you can still join. On submission, we share website activity and necessary attribution information with Meta, not your name, age or WhatsApp number. <a href="privacy.html">Privacy notice</a>.</span></span></label>
+<small id="ipo-meta-status" role="status" aria-live="polite"></small></div>
 <div data-measurement-settings></div>
 
 <p class="reg-fallback" style="display:none"><a id="reg-fallback" href="https://angel-research-conversion-v31.majian901104.workers.dev/join">Open the separate registration page instead →</a></p>
