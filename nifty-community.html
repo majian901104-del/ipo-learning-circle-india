@@ -15,11 +15,11 @@ if(niftyAdminDebug===null){const s=document.createElement('script');s.src='/meta
 <label for="reg-name">Full name</label><input id="reg-name" name="full_name" required minlength="2" maxlength="80" autocomplete="name" placeholder="Your full name">
 <label for="reg-age">Age range</label><select id="reg-age" name="age_range" required><option value="">Select age range</option><option>18–24</option><option>25–34</option><option>35–44</option><option>45–54</option><option>55+</option></select>
 <label for="reg-phone">WhatsApp number</label><div class="reg-phone"><span>+91</span><input id="reg-phone" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel" required pattern="[6-9][0-9]{9}" maxlength="24" placeholder="10 digits or +91 number" aria-describedby="reg-phone-help" title="Enter an Indian mobile number."></div><small id="reg-phone-help">10 digits, with or without +91. Spaces and hyphens are accepted.</small>
-<p id="nifty-registration-notice" class="small" style="margin:14px 0 8px">By selecting Agree &amp; Join WhatsApp, you agree to the <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy Notice</a> and the use of your details to process your community invitation. Limited cookieless Google Ads measurement may be used for conversion modelling; change or disable it below.</p>
-
-<details style="margin:8px 0 12px"><summary style="font-size:13px;cursor:pointer">Optional advertising measurement settings</summary><p class="small">Limited measurement sends cookieless Google Ads signals for conversion modelling. No form contact details are sent. Choose full measurement with advertising cookies, or turn Google measurement off entirely. Your choice does not affect registration.</p><label for="nifty-ads-choice">Google Ads measurement</label><select id="nifty-ads-choice"><option value="limited">Limited — no advertising cookies</option><option value="granted">Allow advertising cookies</option><option value="denied">Turn off Google measurement</option></select></details>
 <div class="reg-trap" aria-hidden="true"><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>
 </div><button class="cta" type="submit" id="reg-submit" aria-describedby="nifty-registration-notice" style="display:none" disabled>AGREE &amp; JOIN WHATSAPP →</button>
+<p id="nifty-registration-notice" class="small" style="margin:8px 0 4px">By selecting Agree &amp; Join WhatsApp, you agree to the <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy Notice</a> and the use of your details to process your community invitation. Limited cookieless Google Ads measurement may be used for conversion modelling; change or disable it below.</p>
+
+<label class="reg-check" style="font-size:13px;margin:6px 0"><input id="nifty-limited-enabled" type="checkbox"><span>Google Ads measurement (optional; limited by default). Uncheck to turn it off.</span></label><details style="margin:4px 0 8px"><summary style="font-size:13px;cursor:pointer">Google Ads measurement (limited by default)</summary><p class="small">Limited measurement sends cookieless Google Ads signals for conversion modelling. No form contact details are sent. Choose full measurement with advertising cookies, or turn Google measurement off entirely. Your choice does not affect registration.</p><label for="nifty-ads-choice">Google Ads measurement</label><select id="nifty-ads-choice"><option value="limited">Limited — no advertising cookies</option><option value="granted">Allow advertising cookies</option><option value="denied">Turn off Google measurement</option></select></details>
 <p id="reg-status" role="status" aria-live="polite">Connecting securely…</p>
 </form>
 <div data-measurement-settings></div>
@@ -36,7 +36,7 @@ const form=document.getElementById('nifty-inline-form'), token=document.getEleme
 const base='https://angel-research-conversion-v31.majian901104.workers.dev';
 const adsId='AW-18606097258', conversion='AW-18606097258/II_pCIW-_8IdEOqGiqhF';
 let issued=0,pending=null,busy=false,blocked=false,completed=false,tagConfigured=false,conversionSent=false,handoffSent=false,gtmStarted=false;
-const adsChoice=document.getElementById('nifty-ads-choice');
+const adsChoice=document.getElementById('nifty-ads-choice'), limitedToggle=document.getElementById('nifty-limited-enabled');
 const adminDebug=niftyAdminDebug!==null,debugEndpoint=base+'/admin/test-registration';
 const debugHeaders=()=>({Authorization:'Bearer '+niftyAdminDebug,Accept:'application/json'});
 if(adminDebug){form.action=debugEndpoint;const banner=document.createElement('p');banner.textContent='ADMIN TEST ONLY — no real customer or advertising conversion is recorded.';banner.setAttribute('role','status');banner.style.cssText='background:#fff0c8;color:#563d00;padding:12px;font-weight:700';form.before(banner);}
@@ -99,8 +99,9 @@ function configureAds(){
   const tag=document.createElement('script');tag.async=true;tag.dataset.niftyAds='1';tag.src='https://www.googletagmanager.com/gtag/js?id='+adsId;tag.onerror=()=>{tagConfigured=false;tag.remove()};document.head.appendChild(tag);
  }tagConfigured=true;
 }
-function syncAdsChoice(){if(adminDebug){adsChoice.disabled=true;return;}adsChoice.value=adsMode();adsChoice.disabled=privacyBlocked();configureAds()}
+function syncAdsChoice(){if(adminDebug){adsChoice.disabled=true;limitedToggle.disabled=true;limitedToggle.checked=false;return;}adsChoice.value=adsMode();adsChoice.disabled=privacyBlocked();limitedToggle.disabled=privacyBlocked();limitedToggle.checked=adsMode()!=='denied';configureAds()}
 adsChoice.addEventListener('change',()=>{if(privacyBlocked()){syncAdsChoice();return}try{const key='angelresearch_ads_measurement_v1',oldValue=localStorage.getItem(key),newValue=adsChoice.value;localStorage.setItem(key,newValue);window.dispatchEvent(new StorageEvent('storage',{key,oldValue,newValue,storageArea:localStorage}));window.dispatchEvent(new Event('angel-analytics-choice'))}catch(e){syncAdsChoice()}});
+limitedToggle.addEventListener('change',()=>{adsChoice.value=limitedToggle.checked?'limited':'denied';adsChoice.dispatchEvent(new Event('change'))});
 window.addEventListener('angel-analytics-choice',syncAdsChoice);window.addEventListener('storage',syncAdsChoice);syncAdsChoice();
 function sendConversion(data){return new Promise(resolve=>{
  if(adminDebug||conversionSent||adsMode()==='denied'||data.registered!==true){resolve();return}
@@ -116,15 +117,13 @@ function sendHandoff(data){return new Promise(resolve=>{
  handoffSent=true;
  try{
   configureAds();
-  const timer=setTimeout(resolve,1200);
+  const timer=setTimeout(resolve,1500);
   const done=()=>{clearTimeout(timer);resolve()};
   if(adsAllowed()){
-   // Only the updated GTM tag owns this event; do not send the secondary conversion twice.
    window.dataLayer=window.dataLayer||[];
-   window.dataLayer.push({event:'nifty_join_button_click',eventCallback:done,eventTimeout:1000});
+   window.dataLayer.push({event:'nifty_join_button_click',eventCallback:done,eventTimeout:1200});
   }else if(typeof window.gtag==='function'){
-   // Limited consent mode: no advertising cookies, no GTM click event.
-   window.gtag('event','conversion',{send_to:'AW-18606097258/7OsZCPSrzMMdEOqGiqhF',event_callback:done,event_timeout:1000});
+   window.gtag('event','conversion',{send_to:'AW-18606097258/7OsZCPSrzMMdEOqGiqhF',event_callback:done,event_timeout:1200});
   }else done();
  }catch(e){resolve()}
 })}
