@@ -62,7 +62,7 @@ function deviceInfo(){
   return {device:dev,os:os,model:'unknown'};
 }
 var device=deviceInfo();
-var setupPending=false;
+var setupPending=false,visitQueued=false;
 function allowModel(){
   try{return w.localStorage.getItem(consentKey)==='granted'}catch(_e){return false}
 }
@@ -82,16 +82,17 @@ function eventPayload(type,firstSession){
   });
 }
 function ping(){
-  if(!allowed()||/\/(?:404|ipo-mobile-preview|analytics-dashboard|link-management)\.html$/.test(w.location.pathname))return;
+  if(visitQueued||!allowed()||/\/(?:404|ipo-mobile-preview|analytics-dashboard|link-management)\.html$/.test(w.location.pathname))return;
   var first=sessionFlag('visit');
   try{
     var uri=backend+'/collect',data=eventPayload('page_view',first);
     if(w.navigator&&typeof w.navigator.sendBeacon==='function'){
       var blob=new Blob([data],{type:'text/plain'});
-      if(w.navigator.sendBeacon(uri,blob))return;
+      if(w.navigator.sendBeacon(uri,blob)){visitQueued=true;return;}
     }
     w.fetch(uri,{method:'POST',mode:'cors',credentials:'omit',
-      headers:{'Content-Type':'text/plain'},body:data,keepalive:true}).catch(function(){});
+      headers:{'Content-Type':'text/plain'},body:data,keepalive:true}).catch(function(){visitQueued=false;});
+    visitQueued=true;
   }catch(_err){}
 }
 function rewriteLinks(){
@@ -132,6 +133,7 @@ function setup(){
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',setup,{once:true});
 else setup();
 w.addEventListener('angel-analytics-choice',function(){
+  ping();
   if(cfg.v34Protected===true)return;
   // Re-evaluate links after a visitor changes consent.
   d.querySelectorAll('a[data-conversion-join]').forEach(function(a){
@@ -139,5 +141,5 @@ w.addEventListener('angel-analytics-choice',function(){
   });
   rewriteLinks();
 });
-w.AngelConversion={isConfigured:!!backend,eligible:allowed,visitRecorded:function(){return !!backend&&allowed()}};
+w.AngelConversion={isConfigured:!!backend,eligible:allowed,visitRecorded:function(){return visitQueued}};
 })(window,document);
