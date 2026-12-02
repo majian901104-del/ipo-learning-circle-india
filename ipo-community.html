@@ -73,7 +73,7 @@
 .inline-register{background:#fff;color:#183443;padding:clamp(20px,3vw,34px);border:1px solid #dbe2e3;border-radius:8px;scroll-margin-top:16px}.inline-register h2{font:700 27px/1.2 Arial,sans-serif;margin:0 0 7px}.inline-register>p{font-size:14px;color:#526875;margin-bottom:14px}.inline-register label:not(.reg-check){display:block;font-size:14px;font-weight:700;margin:10px 0 4px}.inline-register input:not([type=checkbox]):not([type=hidden]),.inline-register select{width:100%;min-width:0;min-height:48px;padding:10px 12px;border:1px solid #aebfc6;border-radius:4px;background:white;color:#183443;font:16px Arial,sans-serif}.reg-phone{display:flex;align-items:center;gap:8px}.reg-phone span{font-weight:700}.reg-check{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.4;margin-top:12px}.reg-check input{width:18px;height:18px;flex:none;margin:1px 0}.inline-register button{width:100%;margin-top:15px;cursor:pointer}.inline-register button:disabled{opacity:.6;cursor:wait}.reg-trap{position:absolute;left:-9999px}.inline-register #reg-status{font-size:13px;margin:8px 0;color:#526875}.inline-register small{font-size:12px;color:#526875}.reg-fallback{margin:6px 0!important;font-size:13px!important}.reg-fallback a{text-decoration:underline}@media(max-width:760px){.hero-inner{gap:16px;padding-top:18px}.hero h1{font-size:32px!important;margin:8px 0}.hero-desc{font-size:14px!important;margin-bottom:8px}.hero-points,.hero-copy>.join-button,.hero-copy>.link-note{display:none}.inline-register{padding:18px}.inline-register h2{font-size:23px}.inline-register label:not(.reg-check){margin-top:8px}.hero-copy{padding:0}.inline-register #reg-status{margin:6px 0}}
 .inline-register .reg-phone{min-width:0}.inline-register .reg-phone input{flex:1;min-width:0}.inline-register #reg-meta-inline{margin-bottom:12px}.inline-register #reg-submit{width:100%}.inline-register #reg-status{scroll-margin:16px}.mobile-join{z-index:10} @media(max-width:760px){.hero-copy .hero-points{display:none}.inline-register{scroll-margin-bottom:80px}}
 </style>
-<script src="/meta-measurement-v8.js?v=1"></script>
+<script src="/meta-measurement-v8.js?v=89"></script>
 </head>
 <body>
 <a class="sr-only" href="#main">Skip to main content</a>
@@ -177,7 +177,10 @@
  const metaKey='angelresearch_meta_measurement_v1',landingTime=Date.now();
  const pixelRoute=window.AngelMeta?.account||'unknown';
  const metaAllowed=()=>window.AngelMeta?.allowed()===true;
- const metaTrack=(event,eventId)=>window.AngelMeta?.track(event,eventId)===true;
+ const metaTrack=(event,eventId)=>{try{return window.AngelMeta?.track(event,eventId)===true}catch(e){return false}};
+ const metaCustom=(event)=>{try{return window.AngelMeta?.trackCustom(event)===true}catch(e){return false}};
+ const measuredBehavior=new Set();
+ function measureBehavior(event){if(!measuredBehavior.has(event)&&metaCustom(event))measuredBehavior.add(event)}
  const metaBox=document.getElementById('ipo-meta-choice'),metaInput=document.getElementById('ipo-meta-opt-in'),metaStatus=document.getElementById('ipo-meta-status');
  function refreshInlineMeta(){
   metaBox.hidden=!['a','b','c'].includes(pixelRoute);
@@ -215,7 +218,7 @@
    fetch(base+'/collect',{method:'POST',body:payload,headers:{'Content-Type':'text/plain'},keepalive:true,credentials:'omit'}).catch(()=>{});
   }catch(_e){}
  }
- for(const name of ['reg-name','reg-age','reg-phone'])document.getElementById(name)?.addEventListener('input',()=>diagnose('community_form_start'));
+ for(const name of ['reg-name','reg-age','reg-phone'])document.getElementById(name)?.addEventListener('input',()=>{diagnose('community_form_start');measureBehavior('FormStart')});
  const phone=document.getElementById('reg-phone');
  function normalizePhone(){const raw=phone.value.trim().replace(/[\s()-]/g,'');let value=raw;if(/^\+91[0-9]{10}$/.test(raw))value=raw.slice(3);else if(/^91[0-9]{10}$/.test(raw))value=raw.slice(2);else if(/^0[0-9]{10}$/.test(raw))value=raw.slice(1);phone.value=value;}
  phone.addEventListener('blur',normalizePhone);
@@ -243,6 +246,7 @@
 
 
   form.action=base+'/join?'+params();
+  if(form.checkValidity())measureBehavior('FormSubmit');
   try{window.AngelAnalytics?.adEvent('ipo_join_button_click')}catch(_e){}
   if(!nativeRetry&&typeof fetch==='function'){
    e.preventDefault();
@@ -271,7 +275,7 @@
     if(data.registered===true){metaTrack('Lead',typeof data.leadEventId==='string'?data.leadEventId:undefined);try{window.AngelAnalytics?.adEvent('ipo_registration_success');window.AngelAnalytics?.track('generate_lead')}catch(_e){}}
     status.textContent='Registration confirmed. Open WhatsApp below.';
     const next=document.createElement('a');next.className='join-button';next.href=dest.href;next.textContent='OPEN WHATSAPP GROUP →';
-    let handoffMeasured=false;function measureHandoff(){if(!handoffMeasured){handoffMeasured=true;diagnose('community_handoff_attempt');metaTrack('Contact');try{window.AngelAnalytics?.adEvent('ipo_whatsapp_handoff')}catch(_e){}}}
+    let handoffMeasured=false;function measureHandoff(){if(!handoffMeasured){handoffMeasured=true;diagnose('community_handoff_attempt');if(data.registered===true)metaTrack('Contact');try{window.AngelAnalytics?.adEvent('ipo_whatsapp_handoff')}catch(_e){}}}
     next.addEventListener('click',measureHandoff,{once:true});
     form.replaceWith(status,next);
     try{measureHandoff();location.assign(dest.href)}catch(_navigation){}
