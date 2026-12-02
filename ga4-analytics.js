@@ -9,7 +9,7 @@ var cfg=w.AngelGA4Config||{};
 var id=typeof cfg.measurementId==='string'?cfg.measurementId.trim().toUpperCase():'';
 var valid=/^G-[A-Z0-9]{6,20}$/.test(id);
 var key=cfg.consentKey||'angelresearch_ga4_consent_v1';
-if(w.AngelAnalytics&&w.AngelAnalytics.version==='v82')return;
+if(w.AngelAnalytics&&w.AngelAnalytics.version==='v88')return;
 var accepted=false,tagLoaded=false;
 var analyticsEvents=['join_community_click','request_updates_click','generate_lead'];
 function choice(){try{return w.localStorage.getItem(key)||''}catch(e){return ''}}
@@ -45,7 +45,7 @@ function start(){
   }
   w.gtag('consent','update',consentState());
   if(!gtmLoaded&&d.getElementById('angel-gtm-container'))gtmLoaded=true;
-  if(ads&&!blocked()&&!gtmLoaded&&/^GTM-[A-Z0-9]+$/.test(containerId)){
+  if(!blocked()&&!gtmLoaded&&/^GTM-[A-Z0-9]+$/.test(containerId)){
     w.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});
     var gtm=d.createElement('script');gtm.id='angel-gtm-container';gtm.async=true;gtm.src='https://www.googletagmanager.com/gtm.js?id='+encodeURIComponent(containerId);
     gtmLoaded=true;gtm.onerror=function(){gtmLoaded=false;gtm.remove()};d.head.appendChild(gtm);
@@ -57,7 +57,7 @@ function start(){
     tag.onerror=function(){tagLoaded=false;tag.remove()};d.head.appendChild(tag);
   }
 }
-function adEvent(name){if(!['ipo_join_button_click','ipo_registration_success','nifty_join_button_click','ipo_whatsapp_handoff','research_form_button_click','research_form_success','instant_join_button_click'].includes(name)||blocked()||adChoice()!=='granted')return false;ads=true;start();if(!gtmLoaded||!Array.isArray(w.dataLayer))return false;var payload={event:name};if(name.startsWith('research_form_'))payload.form_type='research_updates';w.dataLayer.push(payload);return true;}
+function adEvent(name){if(!['ipo_join_button_click','ipo_registration_success','nifty_join_button_click','ipo_whatsapp_handoff','research_form_button_click','research_form_success','instant_join_button_click'].includes(name)||blocked())return false;ads=adChoice()==='granted';start();if(!gtmLoaded||!Array.isArray(w.dataLayer))return false;var payload={event:name};if(name.startsWith('research_form_'))payload.form_type='research_updates';w.dataLayer.push(payload);return true;}
 function setChoice(value){
   remember(value);accepted=value==='granted';w['ga-disable-'+id]=!accepted;
   if(typeof w.gtag==='function')w.gtag('consent','update',consentState());
@@ -78,20 +78,11 @@ function preferences(){
   panel.querySelector('[data-reject]').addEventListener('click',function(){apply(false,false,false)});
   panel.querySelector('[data-close]').addEventListener('click',function(){panel.close()});
   wrap.appendChild(open);footer.appendChild(wrap);d.body.appendChild(panel);
-  // A compact, non-blocking settings link near the first public CTA.
-  // Preserve all three independent measurement choices and existing refusals.
-  var cta=d.querySelector('[data-nifty-join], #join, #reg-submit, [data-cta="hero"]');
-  if(cta&&cta.parentNode){
-    var shortcut=d.createElement('button');shortcut.type='button';
-    shortcut.textContent='Optional privacy & measurement settings';
-    shortcut.style.cssText='display:block;margin:8px auto;padding:4px 8px;background:#fff;color:#17394a;border:1px solid #b8cbd2;border-radius:4px;font:12px/1.5 Arial,sans-serif;cursor:pointer;max-width:100%';
-    shortcut.addEventListener('click',function(){open.click()});
-    cta.parentNode.insertBefore(shortcut,cta.nextSibling);
-  }
+  // Optional settings remain available in the footer.
 
 }
 function init(){
-  w.addEventListener('angel-google-loader-error',function(){gtmLoaded=false;if(ads&&!blocked())start();});
+  w.addEventListener('angel-google-loader-error',function(){gtmLoaded=false;if(!blocked())start();});
   if(gtmLoaded&&!d.getElementById('angel-gtm-container'))gtmLoaded=false;
   accepted=valid&&choice()==='granted'&&!blocked();ads=adChoice()==='granted'&&!blocked();
   w['ga-disable-'+id]=!accepted;
@@ -118,7 +109,7 @@ function init(){
     }
   },true);
 }
-w.AngelAnalytics={version:'v82',adEvent:adEvent,track:track,consent:setChoice,isEnabled:function(){return valid&&accepted},configured:valid,
+w.AngelAnalytics={version:'v88',adEvent:adEvent,track:track,consent:setChoice,isEnabled:function(){return valid&&accepted},configured:valid,
   requiredEvents:analyticsEvents.slice()};
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })(window,document);
