@@ -72,6 +72,15 @@
 
 .inline-register{background:#fff;color:#183443;padding:clamp(20px,3vw,34px);border:1px solid #dbe2e3;border-radius:8px;scroll-margin-top:16px}.inline-register h2{font:700 27px/1.2 Arial,sans-serif;margin:0 0 7px}.inline-register>p{font-size:14px;color:#526875;margin-bottom:14px}.inline-register label:not(.reg-check){display:block;font-size:14px;font-weight:700;margin:10px 0 4px}.inline-register input:not([type=checkbox]):not([type=hidden]),.inline-register select{width:100%;min-width:0;min-height:48px;padding:10px 12px;border:1px solid #aebfc6;border-radius:4px;background:white;color:#183443;font:16px Arial,sans-serif}.reg-phone{display:flex;align-items:center;gap:8px}.reg-phone span{font-weight:700}.reg-check{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.4;margin-top:12px}.reg-check input{width:18px;height:18px;flex:none;margin:1px 0}.inline-register button{width:100%;margin-top:15px;cursor:pointer}.inline-register button:disabled{opacity:.6;cursor:wait}.reg-trap{position:absolute;left:-9999px}.inline-register #reg-status{font-size:13px;margin:8px 0;color:#526875}.inline-register small{font-size:12px;color:#526875}.reg-fallback{margin:6px 0!important;font-size:13px!important}.reg-fallback a{text-decoration:underline}@media(max-width:760px){.hero-inner{gap:16px;padding-top:18px}.hero h1{font-size:32px!important;margin:8px 0}.hero-desc{font-size:14px!important;margin-bottom:8px}.hero-points,.hero-copy>.join-button,.hero-copy>.link-note{display:none}.inline-register{padding:18px}.inline-register h2{font-size:23px}.inline-register label:not(.reg-check){margin-top:8px}.hero-copy{padding:0}.inline-register #reg-status{margin:6px 0}}
 .inline-register .reg-phone{min-width:0}.inline-register .reg-phone input{flex:1;min-width:0}.inline-register #reg-meta-inline{margin-bottom:12px}.inline-register #reg-submit{width:100%}.inline-register #reg-status{scroll-margin:16px}.mobile-join{z-index:10} @media(max-width:760px){.hero-copy .hero-points{display:none}.inline-register{scroll-margin-bottom:80px}}
+
+/* V9.0.2: compact but readable choices, with full label click targets. */
+.inline-register #ipo-privacy-choice,.inline-register #ipo-meta-choice .reg-check{display:flex;align-items:flex-start;gap:8px;font:400 13px/1.5 Arial,sans-serif;color:#344b58;margin:0;padding:8px 0;min-height:44px;cursor:pointer}
+.inline-register #ipo-privacy-choice input,.inline-register #ipo-meta-choice input{width:16px;height:16px;flex:0 0 16px;margin:2px 0 0;accent-color:#146d4e}
+.inline-register #ipo-meta-choice{margin:0 0 8px;padding:0;border:0;background:transparent}
+.inline-register #ipo-meta-choice[hidden]{display:none}
+.inline-register .ipo-measurement-help{display:block;margin-top:3px;font:400 13px/1.5 Arial,sans-serif;color:#526875}
+.inline-register #ipo-privacy-choice a,.inline-register #ipo-meta-choice a{text-decoration:underline}
+.inline-register #reg-fields[style*="display:none"]~#ipo-privacy-choice,.inline-register #reg-fields[style*="display: none"]~#ipo-privacy-choice{display:none}
 </style>
 <script src="/meta-measurement-v8.js?v=90"></script>
 </head>
@@ -99,14 +108,15 @@
 <label for="reg-name">Full name</label><input id="reg-name" name="full_name" required minlength="2" maxlength="80" autocomplete="name" placeholder="Your full name">
 <label for="reg-age">Age range</label><select id="reg-age" name="age_range" required><option value="">Select age range</option><option>18–24</option><option>25–34</option><option>35–44</option><option>45–54</option><option>55+</option></select>
 <label for="reg-phone">WhatsApp number</label><div class="reg-phone"><span>+91</span><input id="reg-phone" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel" required pattern="[6-9][0-9]{9}" maxlength="24" placeholder="10 digits or +91 number" aria-describedby="reg-phone-help" title="Enter an Indian mobile number."></div><small id="reg-phone-help">10 digits, with or without +91. Spaces and hyphens are accepted.</small>
-<label class="reg-check"><input type="checkbox" name="consent" value="yes" required><span>I agree to the <a href="privacy.html">Privacy Notice</a> and use of my details for the invitation.</span></label>
+
 
 <div class="reg-trap" aria-hidden="true"><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>
 </div><button class="join-button" type="submit" id="reg-submit" style="display:none" disabled>JOIN WHATSAPP GROUP →</button>
+<label class="reg-check" id="ipo-privacy-choice"><input type="checkbox" name="consent" value="yes" required><span>I agree to the <a href="privacy.html">Privacy Notice</a> and use of my details for the invitation.</span></label>
 <p id="reg-status" role="status" aria-live="polite">Connecting securely…</p>
 </form>
-<div id="ipo-meta-choice" hidden style="margin:10px 0 8px;padding:10px 12px;border:1px solid #dbe2e3;border-radius:8px;background:#f7fafb;font:13px/1.5 Arial,sans-serif;color:#183443">
-<label style="display:flex;align-items:flex-start;gap:9px;cursor:pointer"><input id="ipo-meta-opt-in" type="checkbox" style="width:18px;height:18px;flex:none;margin:2px 0 0"><span><strong>Facebook &amp; Instagram advertising measurement (optional, initially on)</strong><span style="display:block;margin-top:4px;font-weight:400">Uncheck to turn it off; you can still join. On submission, we share website activity and necessary attribution information with Meta, not your name, age or WhatsApp number. <a href="privacy.html">Privacy notice</a>.</span></span></label>
+<div id="ipo-meta-choice" hidden>
+<label class="reg-check"><input id="ipo-meta-opt-in" type="checkbox"><span>Facebook &amp; Instagram advertising measurement (optional, initially on)<span class="ipo-measurement-help">Uncheck to turn it off; you can still join. On submission, we share website activity and necessary attribution information with Meta, not your name, age or WhatsApp number. <a href="privacy.html">Privacy notice</a>.</span></span></label>
 <small id="ipo-meta-status" role="status" aria-live="polite"></small></div>
 <div data-measurement-settings></div>
 
