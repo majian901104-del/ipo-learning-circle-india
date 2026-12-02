@@ -1,7 +1,7 @@
 /* Shared Meta measurement; no network requests before optional permission. */
 (function(w,d){
 'use strict';
-if(w.AngelMeta&&w.AngelMeta.version==='v82')return;
+if(w.AngelMeta&&w.AngelMeta.version==='v89')return;
 const ids=Object.freeze({a:'1007713359075189',b:'1211060431597571',c:'1660989562192497'});
 const key='angelresearch_meta_measurement_v1',q=new URLSearchParams(w.location.search);
 const source=(q.get('utm_source')||'').toLowerCase();
@@ -21,7 +21,7 @@ function sync(){
  ready=true;granted=true;return true;
 }
 function track(event,eventId){try{if(!['ViewContent','Lead','Contact'].includes(event)||!sync())return false;if(eventId)w.fbq('trackSingle',id,event,{}, {eventID:eventId});else w.fbq('trackSingle',id,event);return true}catch(e){return false}}
-function trackCustom(event){try{if(event!=='WhatsAppJoin'||!sync())return false;w.fbq('trackSingleCustom',id,event);return true}catch(e){return false}}
-w.AngelMeta=Object.freeze({version:'v82',account,allowed,track,trackCustom});
+function trackCustom(event){try{if(!['WhatsAppJoin','FormStart','FormSubmit'].includes(event)||!sync())return false;w.fbq('trackSingleCustom',id,event);return true}catch(e){return false}}
+w.AngelMeta=Object.freeze({version:'v89',account,allowed,track,trackCustom});
 w.addEventListener('angel-analytics-choice',sync);w.addEventListener('storage',e=>{if(e.key===key||e.key===null)sync()});try{sync()}catch(e){}
 })(window,document);
