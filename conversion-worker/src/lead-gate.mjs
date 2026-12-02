@@ -45,6 +45,8 @@ const validName=s=>{
  return s.length>=2&&s.length<=80&&!/[\p{C}<>]/u.test(s)?s:null
 };
 const validPhone=s=>typeof s==='string'&&/^[6-9][0-9]{9}$/.test(s.trim())?'+91'+s.trim():null;
+export function validateRegistrationFields(body){return !!(validName(body.get('full_name'))&&validPhone(body.get('whatsapp'))&&['18–24','25–34','35–44','45–54','55+'].includes(body.get('age_range'))&&body.get('consent')==='yes'&&!body.get('website'))}
+export const registrationStorageReady=env=>storage(env);
 async function storage(env){
  if(!env.LINK_DB||!goodSecret(env))return false;
  try{await env.LINK_DB.prepare('SELECT id FROM community_leads LIMIT 1').first();try{await env.LINK_DB.prepare('SELECT age_range FROM community_leads LIMIT 1').first()}catch(_missing){try{await env.LINK_DB.prepare('ALTER TABLE community_leads ADD COLUMN age_range TEXT').run()}catch(_race){} await env.LINK_DB.prepare('SELECT age_range FROM community_leads LIMIT 1').first()}return true}catch(_e){return false}
