@@ -12,9 +12,9 @@
 <label for="reg-name">Full name</label><input id="reg-name" name="full_name" required minlength="2" maxlength="80" autocomplete="name" placeholder="Your full name">
 <label for="reg-age">Age range</label><select id="reg-age" name="age_range" required><option value="">Select age range</option><option>18–24</option><option>25–34</option><option>35–44</option><option>45–54</option><option>55+</option></select>
 <label for="reg-phone">WhatsApp number</label><div class="reg-phone"><span>+91</span><input id="reg-phone" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel" required pattern="[6-9][0-9]{9}" maxlength="24" placeholder="10 digits or +91 number" aria-describedby="reg-phone-help" title="Enter an Indian mobile number."></div><small id="reg-phone-help">10 digits, with or without +91. Spaces and hyphens are accepted.</small>
-<p id="nifty-registration-notice" class="small" style="margin:14px 0 8px">By selecting Agree &amp; Join WhatsApp, you agree to the <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy Notice</a> and the use of your details to process your community invitation. Advertising measurement is optional.</p>
+<p id="nifty-registration-notice" class="small" style="margin:14px 0 8px">By selecting Agree &amp; Join WhatsApp, you agree to the <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy Notice</a> and the use of your details to process your community invitation. Limited cookieless Google Ads measurement may be used for conversion modelling; change or disable it below.</p>
 
-<label class="reg-check"><input type="checkbox" id="nifty-ads-choice"><span>Allow optional Google Ads conversion measurement. This is not required to register. You can change your choice in privacy settings.</span></label>
+<details style="margin:8px 0 12px"><summary style="font-size:13px;cursor:pointer">Optional advertising measurement settings</summary><p class="small">Limited measurement sends cookieless Google Ads signals for conversion modelling. No form contact details are sent. Choose full measurement with advertising cookies, or turn Google measurement off entirely. Your choice does not affect registration.</p><label for="nifty-ads-choice">Google Ads measurement</label><select id="nifty-ads-choice"><option value="limited">Limited — no advertising cookies</option><option value="granted">Allow advertising cookies</option><option value="denied">Turn off Google measurement</option></select></details>
 <div class="reg-trap" aria-hidden="true"><label>Leave blank<input name="website" tabindex="-1" autocomplete="off"></label></div>
 </div><button class="cta" type="submit" id="reg-submit" aria-describedby="nifty-registration-notice" style="display:none" disabled>AGREE &amp; JOIN WHATSAPP →</button>
 <p id="reg-status" role="status" aria-live="polite">Connecting securely…</p>
@@ -36,7 +36,8 @@ let issued=0,pending=null,busy=false,blocked=false,completed=false,tagConfigured
 const adsChoice=document.getElementById('nifty-ads-choice');
 function privacyBlocked(){return navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1'}
 function choice(key){try{return localStorage.getItem(key)||''}catch(e){return 'denied'}}
-function adsAllowed(){return !privacyBlocked()&&choice('angelresearch_ads_measurement_v1')==='granted'}
+function adsMode(){if(privacyBlocked())return 'denied';const v=choice('angelresearch_ads_measurement_v1');return v==='granted'?'granted':v==='denied'?'denied':'limited'}
+function adsAllowed(){return adsMode()==='granted'}
 function params(){
  const q=new URLSearchParams(location.search),clean=(v,n)=>String(v||'').toLowerCase().replace(/[^a-z0-9_-]/g,'_').slice(0,n);
  const source=clean(q.get('utm_source')||window.AngelCampaign?.get('utm_source'),32)||(['gclid','gbraid','wbraid'].some(k=>q.has(k))?'google_ads':'direct');
@@ -65,25 +66,32 @@ function prepare(){if(pending)return pending;
 }
 button.addEventListener('click',e=>{if(!token.value){e.preventDefault();if(!blocked)prepare()}});
 function configureAds(){
- if(!adsAllowed()){if(tagConfigured&&typeof window.gtag==='function')window.gtag('consent','update',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});return;}
- if(tagConfigured){window.gtag('consent','update',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'denied'});return;}
- const hadGtag=typeof window.gtag==='function';window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments)};
- if(!hadGtag&&!window.__angelConsentInitialized)window.gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});
- window.gtag('consent','update',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'denied'});
+ const mode=adsMode(),granted=mode==='granted';
+ if(mode==='denied'){
+   if(tagConfigured&&typeof window.gtag==='function'){window.gtag('consent','update',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});window['ga-disable-'+adsId]=true;}
+   return;
+ }
+ window['ga-disable-'+adsId]=false;
+ const hadGtag=typeof window.gtag==='function';
+ window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments)};
+ if(!hadGtag&&!window.__angelConsentInitialized){window.gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});window.__angelConsentInitialized=true;}
+ window.gtag('set','ads_data_redaction',true);
+ window.gtag('consent','update',{ad_storage:granted?'granted':'denied',ad_user_data:granted?'granted':'denied',ad_personalization:'denied'});
+ if(tagConfigured)return;
  window.gtag('js',new Date());window.gtag('config',adsId,{allow_ad_personalization_signals:false});
  if(!document.querySelector('script[data-nifty-ads]')&&!Array.from(document.scripts).some(s=>s.src.includes('googletagmanager.com/gtag/js?id='+adsId))){
- const tag=document.createElement('script');tag.async=true;tag.dataset.niftyAds='1';tag.src='https://www.googletagmanager.com/gtag/js?id='+adsId;document.head.appendChild(tag);
+  const tag=document.createElement('script');tag.async=true;tag.dataset.niftyAds='1';tag.src='https://www.googletagmanager.com/gtag/js?id='+adsId;tag.onerror=()=>{tagConfigured=false;tag.remove()};document.head.appendChild(tag);
  }tagConfigured=true;
 }
-function syncAdsChoice(){adsChoice.checked=adsAllowed();adsChoice.disabled=privacyBlocked();configureAds()}
-adsChoice.addEventListener('change',()=>{if(privacyBlocked()){syncAdsChoice();return}try{const key='angelresearch_ads_measurement_v1',oldValue=localStorage.getItem(key),newValue=adsChoice.checked?'granted':'denied';localStorage.setItem(key,newValue);window.dispatchEvent(new StorageEvent('storage',{key,oldValue,newValue,storageArea:localStorage}));window.dispatchEvent(new Event('angel-analytics-choice'))}catch(e){syncAdsChoice()}});
+function syncAdsChoice(){adsChoice.value=adsMode();adsChoice.disabled=privacyBlocked();configureAds()}
+adsChoice.addEventListener('change',()=>{if(privacyBlocked()){syncAdsChoice();return}try{const key='angelresearch_ads_measurement_v1',oldValue=localStorage.getItem(key),newValue=adsChoice.value;localStorage.setItem(key,newValue);window.dispatchEvent(new StorageEvent('storage',{key,oldValue,newValue,storageArea:localStorage}));window.dispatchEvent(new Event('angel-analytics-choice'))}catch(e){syncAdsChoice()}});
 window.addEventListener('angel-analytics-choice',syncAdsChoice);window.addEventListener('storage',syncAdsChoice);syncAdsChoice();
 function sendConversion(data){return new Promise(resolve=>{
- if(conversionSent||!adsAllowed()||data.registered!==true){resolve();return}
+ if(conversionSent||adsMode()==='denied'||data.registered!==true){resolve();return}
  conversionSent=true;try{configureAds();if(typeof window.gtag!=='function'){resolve();return}
- const timer=setTimeout(resolve,1200);
- const payload={send_to:conversion,event_callback:()=>{clearTimeout(timer);resolve()},event_timeout:1000};
- if(typeof data.leadEventId==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(data.leadEventId))payload.transaction_id=data.leadEventId;
+ const timer=setTimeout(resolve,1500);
+ const payload={send_to:conversion,event_callback:()=>{clearTimeout(timer);resolve()},event_timeout:1200};
+ if(adsAllowed()&&typeof data.leadEventId==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(data.leadEventId))payload.transaction_id=data.leadEventId;
  window.gtag('event','conversion',payload);
  }catch(e){resolve()}
 })}
