@@ -12,6 +12,7 @@
 import {handleReport} from './reports.mjs';
 import {handleNetworkAdmin,overrideFor,countNetwork,cleanupNetwork,approvedAccessAsns} from './network-admin.mjs';
 import {handleAdminSession} from './admin-session.mjs';
+import {handleAdminTest,cleanupAdminTest} from './admin-test.mjs';
 import {handleLeadGate,handleLeadAdmin} from './lead-gate.mjs';
 import {handleLinkRoute,dynamicPrimaryUrl} from './link-management.mjs';
 import {dedupEnabled,dedupHours,dedupReady,shouldCountIp} from './ip-dedup.mjs';
@@ -85,6 +86,7 @@ function reply(body,status,headers){
 export default {
  async scheduled(_event,env){
   await cleanupNetwork(env);
+  await cleanupAdminTest(env);
   if(env.LINK_DB){
    await env.LINK_DB.prepare('DELETE FROM link_grants WHERE expires_at < ?').bind(Math.floor(Date.now()/1000)-86400).run();
    // Cleanup: delete expired keyed-IP statistical identifiers.
@@ -100,6 +102,8 @@ export default {
   const origin=request.headers.get('Origin')||'';
   const adminSessionResponse=await handleAdminSession(request,env);
   if(adminSessionResponse)return adminSessionResponse;
+  const adminTestResponse=await handleAdminTest(request,env);
+  if(adminTestResponse)return adminTestResponse;
   const networkAdminResponse=await handleNetworkAdmin(request,env);
   if(networkAdminResponse)return networkAdminResponse;
   const leadAdminResponse=await handleLeadAdmin(request,env);
