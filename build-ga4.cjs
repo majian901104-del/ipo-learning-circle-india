@@ -40,8 +40,7 @@ function visit(dir){
     // Rewrite legacy public CTAs to our controlled Cloudflare /join entry.
     // Admission enforcement is deliberately disabled until the rollout is tested.
     const original=s;
-    // One owner of network loading: ga4-analytics.js. This early block only
-    // initializes the default consent state before any Google tag can run.
+    // Initialize consent before loading GTM; shared runtime avoids duplicate loading.
     s=s.replace(/<script\b[^>]*id=["']angel-google-bootstrap["'][^>]*>[\s\S]*?<\/script>/gi,'');
     const bootstrap=`<script id="angel-google-bootstrap">
 window.dataLayer=window.dataLayer||[];
@@ -102,8 +101,8 @@ try {
     s=s.replace(/<\/body\s*>/i,'<script src="'+uiPrefix+'ipo-invite-popup.js?v=20261128-v7" defer></script></body>');
     }
     s=s.replace(/<script\b[^>]*src=["'][^"']*campaign-attribution-v7\.js(?:\?[^"']*)?["'][^>]*><\/script>/gi,'');
-    s=s.replace(/<\/head\s*>/i,'<script src="'+uiPrefix+'campaign-attribution-v7.js?v=2"></script></head>');
-    s=s.replace(/meta-measurement-v8\.js(?:\?[^"']*)?(?=["'])/g,'meta-measurement-v8.js?v=82');
+    s=s.replace(/<\/head\s*>/i,'<script src="'+uiPrefix+'campaign-attribution-v7.js?v=88"></script></head>');
+    s=s.replace(/meta-measurement-v8\.js(?:\?[^"']*)?(?=["'])/g,'meta-measurement-v8.js?v=88');
     s=s.replace(/href=(["'])https:\/\/cc\.stockscode\.click\/?\1/gi,
        'href="https://angel-research-conversion-v31.majian901104.workers.dev/join" data-conversion-join');
     // Rebuild the shared script chain on every build. Older HTML may already
@@ -115,8 +114,8 @@ try {
     const scripts='<script src="'+prefix+'conversion-config.js" defer></script>\n'
        +'<script src="'+prefix+'link-entry-v34.js" defer></script>\n'
        +'<script src="'+prefix+'ga4-config.js" defer></script>\n'
-       +'<script src="'+prefix+'ga4-analytics.js?v=20261202-v87" defer></script>\n'
-       +'<script src="'+prefix+'conversion-tracker.js?v=20261201-v82" defer></script>\n';
+       +'<script src="'+prefix+'ga4-analytics.js?v=20261202-v88" defer></script>\n'
+       +'<script src="'+prefix+'conversion-tracker.js?v=20261202-v88" defer></script>\n';
     s=s.replace(/<\/head\s*>/i,scripts+'</head>');
     if(/href=(["'])https:\/\/cc\.stockscode\.click\/?\1/i.test(s))throw new Error('Legacy CTA remained in '+full);
     fs.writeFileSync(full,s,'utf8');

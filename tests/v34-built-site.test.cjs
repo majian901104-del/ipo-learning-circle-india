@@ -17,7 +17,7 @@ test('rendered home page and IPO community both route CTAs through Cloudflare',(
  for(const name of ['index.html','ipo-community.html','ipo-current.html']){
   const html=fs.readFileSync(require('node:path').join(root,name),'utf8');
   assert.ok(html.includes('src="link-entry-v34.js"'),name+' gate script');
-  assert.ok(html.includes('src="conversion-tracker.js"'),name+' metrics script');
+  assert.match(html, /src="conversion-tracker\.js(?:\?v=[a-zA-Z0-9_-]+)?"/,name+' metrics script');
   assert.ok(html.includes('https://angel-research-conversion-v31.majian901104.workers.dev/join'),name+' redirected CTA');
  }
 });
