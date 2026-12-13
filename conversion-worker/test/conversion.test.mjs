@@ -83,7 +83,7 @@ function reportEnv(){
    ANALYTICS_SQL:{
      async query(options){
        queries.push(options);
-       if(options.query.includes('blob11 AS ad_account'))return {data:[{ad_account:'c',event:'page_view',total:9},{ad_account:'c',event:'community_form_success',total:2}]};
+       if(options.query.includes('blob11 AS ad_account'))return {data:[{ad_account:'c',event:'page_view',total:9},{ad_account:'c',event:'community_form_success',total:2},{ad_account:'unknown',channel:'google',event:'page_view',total:8},{ad_account:'a',channel:'google',event:'join_click',total:3},{ad_account:'unknown',channel:'other',event:'page_view',total:4}]};
        if(options.query.includes('community_standby_selected'))return {data:[{source:'facebook',event:'community_form_success',total:4},{source:'facebook',event:'community_region_denied',total:2}]};
        if(options.query.includes("blob6 = 'in'")){
          return {data:[{campaign:'gurjot_ipo',source:'x',event:'page_view',total:20},
@@ -152,6 +152,9 @@ test('V3.2 report aggregates source campaign daily and countries with owner key'
  assert.equal(body.devices[0].os,'android');
  assert.equal(body.models[0].model,'pixel_8');
  assert.deepEqual(body.adAccounts.find(x=>x.account==='c'),{account:'c',views:9,redirects:0,opens:0,attempts:0,registrations:2});
+ assert.deepEqual(body.adAccounts.find(x=>x.account==='google'),{account:'google',views:8,redirects:3,opens:0,attempts:0,registrations:0});
+ assert.equal(body.adAccounts.find(x=>x.account==='unknown').views,4);
+ assert.equal(body.adAccounts.find(x=>x.account==='a').redirects,0);
  assert.deepEqual(body.communityFunnel,[{source:'facebook',event:'community_form_success',total:4},{source:'facebook',event:'community_region_denied',total:2}]);
  assert.equal(queries.length,8);
  assert.ok(queries.every(q=>q.query.includes('events.analyticsEngine.angel_research_conversion_v31')));
